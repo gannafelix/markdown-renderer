@@ -662,10 +662,14 @@ function handleEditorKeydown(e) {
 
 // ── Scroll Sync (split mode) ──────────────────────────────────────────────────
 
+let _scrollSyncReady = false;
+
 function setupScrollSync() {
+  if (_scrollSyncReady) return; // listeners stay attached between visits to split mode
   const editor  = document.getElementById('md-editor');
   const preview = document.getElementById('md-content');
   if (!editor || !preview) return;
+  _scrollSyncReady = true;
   let lock = false;
   editor.addEventListener('scroll', () => {
     if (lock) return; lock = true;
@@ -711,35 +715,106 @@ function getActiveHeadingId() {
   return null;
 }
 
-// Returns the 0-based line index of the heading with the given id (ATX or
-// setext), using the same dedup-id scheme parseBlocks uses to assign ids, or
-// -1 if not found. Shared by syncEditorToHeading and the heading connector.
-function findHeadingLineIndex(lines, id) {
+// Every heading in the Markdown source as { id, line }, using the same
+// dedup-id scheme parseBlocks uses. Skips fenced code, where "# x" is a comment.
+function sourceHeadings(lines) {
   const nextId = makeIdCounter();
+  const found = [];
+  let fence = null;
   for (let i = 0; i < lines.length; i++) {
+    const f = lines[i].match(/^(`{3,}|~{3,})/);
+    if (f) {
+      if (!fence) fence = f[1];
+      else if (lines[i].trim() === fence) fence = null;
+      continue;
+    }
+    if (fence) continue;
     const atx = lines[i].match(/^(#{1,6})\s+(.*?)\s*(?:\s+#+)?\s*$/);
     if (atx) {
-      if (nextId(atx[2]) === id) return i;
+      found.push({ id: nextId(atx[2]), line: i });
       continue;
     }
     if (i + 1 < lines.length && lines[i].trim()) {
       const nxt = lines[i + 1].trim();
       if (/^=+$/.test(nxt) || (/^-+$/.test(nxt) && !/^[-*+]\s/.test(lines[i]))) {
-        if (nextId(lines[i].trim()) === id) return i;
+        found.push({ id: nextId(lines[i].trim()), line: i });
       }
     }
   }
-  return -1;
+  return found;
+}
+
+// Returns the 0-based line index of the heading with the given id, or -1.
+function findHeadingLineIndex(lines, id) {
+  const h = sourceHeadings(lines).find(x => x.id === id);
+  return h ? h.line : -1;
+}
+
+// Source headings with their pixel offset inside the editor. Long lines
+// soft-wrap, so offsets are measured in a hidden copy of the text rather than
+// computed from line numbers. The editor must be visible.
+function editorHeadingTops(editor) {
+  const lines = editor.value.split('\n');
+  const cs = getComputedStyle(editor);
+  const mirror = document.createElement('div');
+  for (const prop of ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'tabSize', 'padding']) {
+    mirror.style[prop] = cs[prop];
+  }
+  Object.assign(mirror.style, {
+    position: 'absolute', top: '0', left: '0', visibility: 'hidden', boxSizing: 'border-box',
+    width: editor.clientWidth + 'px', whiteSpace: 'pre-wrap', overflowWrap: 'break-word',
+  });
+  let from = 0;
+  const marks = sourceHeadings(lines).map(({ id, line }) => {
+    if (line > from) mirror.append(lines.slice(from, line).join('\n') + '\n');
+    from = line;
+    const mark = document.createElement('span');
+    mark.textContent = '\u200b';
+    mirror.append(mark);
+    return { id, mark };
+  });
+  document.body.appendChild(mirror);
+  const tops = marks.map(({ id, mark }) => ({ id, top: mark.offsetTop }));
+  mirror.remove();
+  return tops;
+}
+
+// How far below the editor's top edge the current section's heading sits.
+// Used both to place it (View → Edit) and to find it again (Edit → View).
+function editorAnchorOffset(editor) {
+  return editor.clientHeight * 0.1;
 }
 
 // Scrolls the editor textarea so that the heading with `id` is near the top.
 function syncEditorToHeading(id) {
   const editor = document.getElementById('md-editor');
   if (!editor || !id) return;
-  const lineIndex = findHeadingLineIndex(editor.value.split('\n'), id);
-  if (lineIndex === -1) return;
-  const lh = parseFloat(getComputedStyle(editor).lineHeight) || 22;
-  editor.scrollTop = Math.max(0, lineIndex * lh - editor.clientHeight * 0.1);
+  const h = editorHeadingTops(editor).find(x => x.id === id);
+  if (h) editor.scrollTop = Math.max(0, h.top - editorAnchorOffset(editor));
+}
+
+// Where the reader was when they left View. Coming back without having
+// scrolled the editor returns to exactly this spot.
+let _viewAnchor = null;
+
+function captureViewAnchor(id) {
+  const content = document.getElementById('md-content');
+  const el = id && document.getElementById(id);
+  return {
+    id,
+    offset: el ? el.getBoundingClientRect().top - content.getBoundingClientRect().top : 0,
+    scrollTop: content ? content.scrollTop : 0,
+    editorTop: null, // set once the editor has been positioned
+  };
+}
+
+function restoreViewAnchor(content, anchor) {
+  if (!anchor.id) { content.scrollTop = anchor.scrollTop; return true; }
+  const el = document.getElementById(anchor.id);
+  if (!el) return false; // heading renamed or removed
+  const top = el.getBoundingClientRect().top - content.getBoundingClientRect().top;
+  content.scrollTo({ top: content.scrollTop + top - anchor.offset, behavior: 'instant' });
+  return true;
 }
 
 // ── Heading Connector (split mode) ────────────────────────────────────────────
@@ -858,30 +933,21 @@ function setMode(mode) {
   // View → Edit/Split: remember which heading is on screen in the preview
   const viewHeadingId = (mode !== 'view' && prevMode === 'view')
     ? getActiveHeadingId() : null;
+  if (mode !== 'view' && prevMode === 'view') _viewAnchor = captureViewAnchor(viewHeadingId);
 
   // Edit/Split → View: read editor position while editor is still displayed
-  let editHeadingId = null;
+  let editHeadingIds = [];
   let editScrollRatio = null;
-  if (mode === 'view' && (prevMode === 'edit' || prevMode === 'split')) {
-    if (editor) {
-      const lh = parseFloat(getComputedStyle(editor).lineHeight) || 22;
-      const topLine = Math.floor(editor.scrollTop / lh);
-      const lines = editor.value.split('\n');
-      const nextId = makeIdCounter();
-      // Scan forward so the dedup counter matches parseBlocks order.
-      // Record every heading at or above topLine+1; last one found is nearest.
-      for (let i = 0; i <= Math.min(topLine + 1, lines.length - 1); i++) {
-        const atx = lines[i].match(/^(#{1,6})\s+(.*?)\s*(?:\s+#+)?\s*$/);
-        if (atx) { editHeadingId = nextId(atx[2]); continue; }
-        if (i + 1 < lines.length && lines[i].trim()) {
-          const nxt = lines[i + 1].trim();
-          if (/^=+$/.test(nxt) || (/^-+$/.test(nxt) && !/^[-*+]\s/.test(lines[i]))) {
-            editHeadingId = nextId(lines[i].trim());
-          }
-        }
-      }
-      editScrollRatio = editor.scrollTop / Math.max(1, editor.scrollHeight - editor.clientHeight);
-    }
+  let editorMoved = true;
+  if (mode === 'view' && prevMode !== 'view' && editor) {
+    const y = editor.scrollTop + editorAnchorOffset(editor) + 1;
+    // Nearest first
+    editHeadingIds = editorHeadingTops(editor).filter(h => h.top <= y).map(h => h.id).reverse();
+    editScrollRatio = editor.scrollTop / Math.max(1, editor.scrollHeight - editor.clientHeight);
+    // Split mode's scroll sync can nudge the editor by a few pixels.
+    const lh = parseFloat(getComputedStyle(editor).lineHeight) || 22;
+    editorMoved = !_viewAnchor ||
+      (_viewAnchor.editorTop !== null && Math.abs(editor.scrollTop - _viewAnchor.editorTop) > lh);
   }
 
   // Update mode button states
@@ -898,10 +964,9 @@ function setMode(mode) {
       requestAnimationFrame(() => {
         const content = document.getElementById('md-content');
         if (!content) return;
-        if (editHeadingId) {
-          const el = content.querySelector('#' + CSS.escape(editHeadingId));
-          if (el) { el.scrollIntoView({ block: 'start', behavior: 'instant' }); return; }
-        }
+        if (!editorMoved && restoreViewAnchor(content, _viewAnchor)) return;
+        const el = editHeadingIds.map(id => document.getElementById(id)).find(Boolean);
+        if (el) { el.scrollIntoView({ block: 'start', behavior: 'instant' }); return; }
         content.scrollTop = editScrollRatio * (content.scrollHeight - content.clientHeight);
       });
     }
@@ -918,9 +983,15 @@ function setMode(mode) {
       flushPreview();
       setupScrollSync();
     }
-    editor && editor.focus();
+    // Scrolling to the caret here would drag the preview along in split mode.
+    editor && editor.focus({ preventScroll: true });
     // Scroll editor to the section that was visible in the preview
-    if (viewHeadingId) requestAnimationFrame(() => syncEditorToHeading(viewHeadingId));
+    if (prevMode === 'view') {
+      requestAnimationFrame(() => {
+        syncEditorToHeading(viewHeadingId);
+        if (_viewAnchor && editor) _viewAnchor.editorTop = editor.scrollTop;
+      });
+    }
   }
 
   // Registered after any scroll-position rAFs above, so it runs once they've
