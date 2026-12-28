@@ -273,6 +273,7 @@ function renderPreview(src) {
   if (!preview) return;
   preview.innerHTML = parseMarkdown(src);
   decoratePreview(preview);
+  refreshToc();
   updateReadingTime(src);
   scheduleHeadingConnectorUpdate();
 }
@@ -978,33 +979,93 @@ function buildFmtBarHTML() {
 
 // ── Scroll Spy ───────────────────────────────────────────────────────────────
 
-let _scrollSpy = null;
+// Highlights the TOC link for the section being read and keeps that link
+// centred in the sidebar as the page scrolls.
+
+let _scrollSpyCleanup = null;
 
 function setupScrollSpy() {
+  if (_scrollSpyCleanup) _scrollSpyCleanup(); // re-run after live reload
+  _scrollSpyCleanup = null;
+
   const toc = document.getElementById('md-toc');
-  if (!toc) return;
-  const headings = [...document.querySelectorAll('#md-content h1,#md-content h2,#md-content h3,#md-content h4')];
-  if (!headings.length) return;
-  if (_scrollSpy) _scrollSpy.disconnect(); // re-run after live reload
-  const obs = _scrollSpy = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      const link = toc.querySelector(`a[href="#${e.target.id}"]`);
-      if (!link) return;
-      if (e.isIntersecting) {
-        toc.querySelectorAll('a.active').forEach(a => a.classList.remove('active'));
-        link.classList.add('active');
-        // auto-expand any collapsed ancestor sections
-        let el = link.parentElement;
-        while (el && el !== toc) {
-          if (el.tagName === 'LI' && !el.classList.contains('toc-open')) {
-            el.classList.add('toc-open');
-            const btn = el.querySelector('.toc-toggle');
-            if (btn) btn.setAttribute('aria-expanded', 'true');
-          }
-          el = el.parentElement;
-        }
+  const content = document.getElementById('md-content');
+  if (!toc || !content) return;
+
+  const links = new Map();
+  toc.querySelectorAll('a[href^="#"]').forEach(a => links.set(a.getAttribute('href').slice(1), a));
+
+  // Just below the headings' 60px scroll-margin-top, so a clicked heading
+  // counts as current once it lands.
+  const ACTIVE_LINE = 80;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let raf = null;
+  let active = null;
+  let revealed = null; // last link the sidebar was scrolled to
+
+  function currentHeading() {
+    // Looked up each time: editing re-renders the preview with new elements.
+    const headings = [...content.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(h => links.has(h.id));
+    if (!headings.length) return null;
+    const max = content.scrollHeight - content.clientHeight;
+    // The last sections may be too short to ever reach the top.
+    if (content.scrollTop > 0 && content.scrollTop >= max - 2) return headings[headings.length - 1];
+    const line = content.getBoundingClientRect().top + ACTIVE_LINE;
+    let current = headings[0];
+    for (const h of headings) {
+      if (h.getBoundingClientRect().top > line) break;
+      current = h;
+    }
+    return current;
+  }
+
+  function activate(link) {
+    if (active) active.classList.remove('active');
+    link.classList.add('active');
+    active = link;
+    // auto-expand any collapsed ancestor sections
+    for (let el = link.parentElement; el && el !== toc; el = el.parentElement) {
+      if (el.tagName === 'LI' && el.querySelector(':scope > ul') && !el.classList.contains('toc-open')) {
+        el.classList.add('toc-open');
+        const btn = el.querySelector('.toc-toggle');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
       }
-    });
-  }, { rootMargin: '-10% 0px -80% 0px' });
-  headings.forEach(h => obs.observe(h));
+    }
+  }
+
+  // Scrolls only the sidebar; scrollIntoView() could also move its ancestors.
+  function reveal(link) {
+    const t = toc.getBoundingClientRect();
+    const r = link.getBoundingClientRect();
+    const top = toc.scrollTop + r.top - t.top - (toc.clientHeight - r.height) / 2;
+    const instant = !revealed || reducedMotion.matches; // no animation on first load
+    toc.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
+    revealed = link;
+  }
+
+  function update() {
+    raf = null;
+    if (!content.clientHeight) return; // hidden in edit mode
+    const heading = currentHeading();
+    if (!heading) return;
+    const link = links.get(heading.id);
+    if (link !== active) activate(link);
+    if (link !== revealed && toc.clientHeight) reveal(link); // hidden in split mode
+  }
+  function schedule() {
+    if (raf === null) raf = requestAnimationFrame(update);
+  }
+
+  content.addEventListener('scroll', schedule, { passive: true });
+  // Catches up when a mode switch or window resize reflows the page.
+  const resize = new ResizeObserver(schedule);
+  resize.observe(toc);
+  resize.observe(content);
+  schedule();
+
+  _scrollSpyCleanup = () => {
+    content.removeEventListener('scroll', schedule);
+    resize.disconnect();
+    if (raf !== null) cancelAnimationFrame(raf);
+  };
 }

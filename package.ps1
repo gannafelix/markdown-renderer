@@ -30,12 +30,6 @@ $include = @(
     'manifest.json',
     'background.js',
     'bridge.js',
-    'parser.js',
-    'diagram-math.js',
-    'lightbox.js',
-    'editor.js',
-    'content.js',
-    'content.css',
     'popup.html',
     'popup.css',
     'popup.js',
@@ -43,6 +37,9 @@ $include = @(
     'icons',
     'katex'
 )
+# Content scripts come straight from the manifest so new ones are never missed.
+$include += $manifest.content_scripts | ForEach-Object { $_.js; $_.css }
+$include = $include | Select-Object -Unique
 
 # Files that ship inside an included folder but shouldn't be in the package.
 $exclude = @(
@@ -53,8 +50,7 @@ try {
     foreach ($item in $include) {
         $src = Join-Path $root $item
         if (-not (Test-Path $src)) {
-            Write-Warning "Missing expected file/folder: $item"
-            continue
+            throw "Missing expected file/folder: $item"
         }
         if ((Get-Item $src).PSIsContainer) {
             Copy-Item -Path $src -Destination $stagingDir -Recurse -Force
@@ -76,8 +72,13 @@ try {
     $zipStream = [System.IO.File]::Open($zipPath, [System.IO.FileMode]::Create)
     $archive = New-Object System.IO.Compression.ZipArchive($zipStream, [System.IO.Compression.ZipArchiveMode]::Create)
     try {
-        Get-ChildItem -Path $stagingDir -Recurse -File | ForEach-Object {
-            $relPath = $_.FullName.Substring($stagingDir.Length + 1) -replace '\\', '/'
+        $files = Get-ChildItem -Path $stagingDir -Recurse -File
+        # Take the base path from the listing itself, not $stagingDir: $env:TEMP can be
+        # an 8.3 short path (FELIXL~1) while FullName is the long form, and the length
+        # mismatch would give every entry a leading slash, which the store rejects.
+        $baseDir = ($files | Where-Object { $_.Name -eq 'manifest.json' } | Select-Object -First 1).DirectoryName
+        $files | ForEach-Object {
+            $relPath = $_.FullName.Substring($baseDir.Length + 1) -replace '\\', '/'
             $entry = $archive.CreateEntry($relPath, [System.IO.Compression.CompressionLevel]::Optimal)
             $entryStream = $entry.Open()
             try {

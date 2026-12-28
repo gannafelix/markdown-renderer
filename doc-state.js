@@ -103,7 +103,6 @@ function applyExternalContent(text) {
   setDocumentText(text);
   if (typeof clearHighlights === 'function') { clearHighlights(); updateSearchUI(); }
   renderPreview(text);
-  refreshToc();
   document.title = getDocTitle(text, getFilename());
   if (content) content.scrollTop = scroll;
 }
@@ -217,7 +216,6 @@ async function offerDraftRestore() {
     setMode('edit');
     setDocumentText(d.text);
     renderPreview(d.text);
-    refreshToc();
     updateDirtyIndicator();
     showToast('Draft restored — press Ctrl+S to save');
   };
@@ -249,20 +247,32 @@ function attachTaskToggles(container) {
 
 // ── TOC refresh (after content changes) ──────────────────────────────────────
 
+// Called by renderPreview, so the sidebar always matches the rendered headings.
 function refreshToc() {
   const tocWrap = document.getElementById('md-toc-wrap');
   const content = document.getElementById('md-content');
   if (!tocWrap || !content) return;
   const old = document.getElementById('md-toc');
-  if (old) old.remove();
+  // Sections the reader collapsed stay collapsed across the rebuild.
+  const collapsed = new Set();
+  if (old) {
+    old.querySelectorAll('li:not(.toc-open) > .toc-row > .toc-toggle + a')
+      .forEach(a => collapsed.add(a.getAttribute('href')));
+    old.remove();
+  }
   const toc = buildTOC(content);
   if (toc) {
+    toc.querySelectorAll('.toc-toggle + a').forEach(a => {
+      if (!collapsed.has(a.getAttribute('href'))) return;
+      a.closest('li').classList.remove('toc-open');
+      a.previousElementSibling.setAttribute('aria-expanded', 'false');
+    });
     tocWrap.appendChild(toc);
     tocWrap.removeAttribute('hidden');
-    setupScrollSpy();
   } else {
     tocWrap.setAttribute('hidden', '');
   }
+  setupScrollSpy(); // also detaches the old one when there is no TOC left
 }
 
 // ── Init ─────────────────────────────────────────────────────────────────────
