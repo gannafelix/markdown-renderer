@@ -48,22 +48,22 @@ test('extractFrontMatter ignores comment lines and keeps the rest of the doc', (
 
 test('footnotes are numbered by first reference and listed at the end', () => {
   const html = parseMarkdown('A[^b] B[^a]\n\n[^a]: Note A\n[^b]: Note B\n');
-  assert.match(html, /A<sup class="fn-ref"><a href="#fn-b" id="fnref-b">1<\/a><\/sup>/);
-  assert.match(html, /B<sup class="fn-ref"><a href="#fn-a" id="fnref-a">2<\/a><\/sup>/);
-  assert.match(html, /<div class="footnotes"><hr><ol><li id="fn-b">Note B .*<\/li><li id="fn-a">Note A /);
+  assert.match(html, /A<sup class="fn-ref"><a href="#user-content-fn-b" id="user-content-fnref-b">1<\/a><\/sup>/);
+  assert.match(html, /B<sup class="fn-ref"><a href="#user-content-fn-a" id="user-content-fnref-a">2<\/a><\/sup>/);
+  assert.match(html, /<div class="footnotes"><hr><ol><li id="user-content-fn-b">Note B .*<\/li><li id="user-content-fn-a">Note A /);
 });
 
 test('repeated references get unique ids and one back-link each', () => {
   const html = parseMarkdown('x[^n] y[^n]\n\n[^n]: Note\n');
-  assert.match(html, /id="fnref-n">1</);
-  assert.match(html, /id="fnref-n-2">1</);
-  assert.match(html, /href="#fnref-n" class="fn-back"/);
-  assert.match(html, /href="#fnref-n-2" class="fn-back"/);
+  assert.match(html, /id="user-content-fnref-n">1</);
+  assert.match(html, /id="user-content-fnref-n-2">1</);
+  assert.match(html, /href="#user-content-fnref-n" class="fn-back"/);
+  assert.match(html, /href="#user-content-fnref-n-2" class="fn-back"/);
 });
 
 test('indented continuation lines belong to the footnote', () => {
   const html = parseMarkdown('x[^l]\n\n[^l]: First\n    second **bold**\n');
-  assert.match(html, /<li id="fn-l">First second <strong>bold<\/strong> /);
+  assert.match(html, /<li id="user-content-fn-l">First second <strong>bold<\/strong> /);
 });
 
 test('undefined references stay literal; unreferenced definitions are omitted', () => {
@@ -79,7 +79,7 @@ test('footnote syntax inside code is left alone', () => {
 });
 
 test('a footnote in a heading does not leak into its id', () => {
-  assert.match(parseMarkdown('## Intro[^n]\n\n[^n]: x\n'), /<h2 id="intro">/);
+  assert.match(parseMarkdown('## Intro[^n]\n\n[^n]: x\n'), /<h2 id="user-content-intro">/);
 });
 
 // ── GitHub alerts ────────────────────────────────────────────────────────────
@@ -120,7 +120,7 @@ test('a colon in ordinary prose does not create a definition list', () => {
 // ── Heading ids ──────────────────────────────────────────────────────────────
 
 test('headings with inline code slug from the code text (GitHub-compatible)', () => {
-  assert.match(parseMarkdown('## Use `npm test` now'), /<h2 id="use-npm-test-now">/);
+  assert.match(parseMarkdown('## Use `npm test` now'), /<h2 id="user-content-use-npm-test-now">/);
 });
 
 // ── Task toggling (Phase 3) ──────────────────────────────────────────────────

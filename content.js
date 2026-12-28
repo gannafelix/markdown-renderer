@@ -303,7 +303,7 @@ function render(src) {
     if (id === null) return;
     e.preventDefault();
     if (!id) return;
-    const el = document.getElementById(id);
+    const el = document.getElementById(userId(id));
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
@@ -470,7 +470,7 @@ function init() {
 function scrollToStartHash(startHash) {
   if (startHash) {
     requestAnimationFrame(() => {
-      const el = document.getElementById(startHash);
+      const el = document.getElementById(userId(startHash));
       if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });
     });
   }

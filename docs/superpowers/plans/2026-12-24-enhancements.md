@@ -130,5 +130,5 @@ Phase 4 notes:
 - Update `FEATURES.md` (DOCX export, drag-to-pan, scroll sync are done).
 - Trailing whitespace in `store-assets/_build/shot-*.html`; consider moving
   `_build/` tooling out of the packaged extension directory.
-- Known follow-up: user HTML `id` attributes (and heading slugs) can collide
-  with UI element ids such as `md-editor`; consider prefixing user ids.
+- Done: ids from the document are prefixed with `user-content-` in the sanitizer,
+  so they can't collide with UI element ids such as `md-editor`.

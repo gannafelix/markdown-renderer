@@ -134,3 +134,23 @@ test('angle-bracket autolinks render as links without the brackets', () => {
   assert.equal(parseMarkdown('See <https://example.com/a_b_c>.'),
     '<p>See <a href="https://example.com/a_b_c" target="_blank" rel="noopener noreferrer">https://example.com/a_b_c</a>.</p>');
 });
+
+// ── Document ids can't collide with the viewer's own ─────────────────────────
+
+test('heading and raw HTML ids are prefixed, so they cannot match UI ids', () => {
+  const html = parseMarkdown('# MD Editor\n\n## MD Editor\n\n<div id="md-content">x</div>\n\n<div id=btn-save>y</div>');
+  const ids = [...html.matchAll(/\sid="([^"]*)"/g)].map(m => m[1]);
+  assert.deepEqual(ids, ['user-content-md-editor', 'user-content-md-editor-1', 'user-content-md-content', 'user-content-btn-save']);
+});
+
+test('in-page links and ARIA references follow the prefixed ids', () => {
+  assert.match(parseMarkdown('[x](#md-editor)'), /<a href="#user-content-md-editor"/);
+  assert.equal(sanitizeHtml('<div aria-labelledby="a b">x</div>'), '<div aria-labelledby="user-content-a user-content-b">x</div>');
+});
+
+test('other links, bare # and already-prefixed ids are left alone', () => {
+  for (const href of ['./other.md#part', 'https://a.test/#part', '#', '#user-content-part']) {
+    assert.equal(sanitizeHtml(`<a href="${href}">x</a>`), `<a href="${href}">x</a>`);
+  }
+  assert.equal(sanitizeHtml('<p id="user-content-a">x</p>'), '<p id="user-content-a">x</p>');
+});

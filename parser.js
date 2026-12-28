@@ -921,6 +921,23 @@ const ATTR_RE = /([^\s"'>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))
 // A complete tag, honouring quoted attribute values that may contain '>'.
 const TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>|</g;
 
+// Ids from the document (heading slugs, footnotes, raw HTML) share the page
+// with the viewer's own (md-editor, btn-save, …), so they get a prefix, as on
+// GitHub. In-page links and ARIA references are prefixed to match.
+const USER_ID_PREFIX = 'user-content-';
+const ARIA_ID_REFS = /^aria-(labelledby|describedby|controls|owns|details|flowto|activedescendant|errormessage)$/;
+
+function userId(id) {
+  return !id || id.startsWith(USER_ID_PREFIX) ? id : USER_ID_PREFIX + id;
+}
+
+function prefixIds(name, value) {
+  if (name === 'id' || name === 'name') return userId(value.trim());
+  if (name === 'href' && /^\s*#/.test(value)) return '#' + userId(value.trim().slice(1));
+  if (ARIA_ID_REFS.test(name)) return value.split(/\s+/).map(userId).join(' ');
+  return value;
+}
+
 function sanitizeAttrs(tag, attrStr) {
   const allowed = TAG_ATTRS[tag] || [];
   const isImage = tag === 'img' || tag === 'button';
@@ -946,7 +963,7 @@ function sanitizeAttrs(tag, attrStr) {
     }
     if (name === 'rel') continue; // re-added below when needed
     // SVG attribute names are case-sensitive in the serializer output.
-    out.push(`${name === 'viewbox' ? 'viewBox' : name}="${escAttr(value)}"`);
+    out.push(`${name === 'viewbox' ? 'viewBox' : name}="${escAttr(prefixIds(name, value))}"`);
   }
   if (tag === 'input' && !out.includes('disabled')) out.push('disabled');
   if (hasBlankTarget) out.push('rel="noopener noreferrer"');
@@ -1038,7 +1055,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     esc, slugify, highlight, parseEmojis, parseMath,
     parseInline, parseList, parseTable, parseBlocks,
-    parseMarkdown, getDocTitle, sanitizeHtml, isSafeUrl,
+    parseMarkdown, getDocTitle, sanitizeHtml, isSafeUrl, userId,
     extractFrontMatter, extractFootnotes, toggleTaskInSource, codeBlockHtml, wordStats,
   };
 }

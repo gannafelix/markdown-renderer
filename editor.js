@@ -131,7 +131,7 @@ function attachHeadingAnchors(container) {
     btn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
-      const url = location.href.split('#')[0] + '#' + encodeURIComponent(h.id);
+      const url = location.href.split('#')[0] + '#' + encodeURIComponent(h.id.replace(USER_ID_PREFIX, ''));
       copyText(url).then(() => showToast('Link copied'), () => showToast('Could not copy link'));
     });
     h.appendChild(btn);
@@ -693,7 +693,7 @@ function makeIdCounter() {
     const base = slugify(text);
     const n = map.get(base) || 0;
     map.set(base, n + 1);
-    return n === 0 ? base : `${base}-${n}`;
+    return userId(n === 0 ? base : `${base}-${n}`);
   };
 }
 
