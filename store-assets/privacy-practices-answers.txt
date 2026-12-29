@@ -1,5 +1,5 @@
 CHROME WEB STORE — "Phương thức bảo vệ quyền riêng tư" (Privacy practices) tab
-Answers to paste. Verified against the source of version 1.1.0 on
+Answers to paste. Verified against the source of version 1.2.0 on
 2026-12-28.
 
 
@@ -14,9 +14,11 @@ file they are viewing.
 When the user opens a .md file, Chrome would normally show it as raw,
 unformatted text. This extension reads that text from the page and replaces it
 with a rendered version of the same document. Every feature serves that single
-purpose and operates only on the document currently open in the tab: syntax
-highlighting, table of contents, in-document search, Mermaid diagrams, LaTeX
-math, light/dark theming, the built-in editor, and export to .docx.
+purpose. Most work on the document open in the tab: syntax highlighting, table
+of contents, in-document search, Mermaid diagrams, LaTeX math, light/dark
+theming, the built-in editor, and export to .docx. The Files tab in the sidebar
+lists the Markdown files and folders around that document, so the user can open
+another one.
 
 The extension does not act on any page that is not a Markdown file.
 
@@ -25,14 +27,16 @@ The extension does not act on any page that is not a Markdown file.
 2. PERMISSION: storage  ("lý do sử dụng quyền storage")
 ──────────────────────────────────────────────────────────────────────
 
-The storage permission is used for two things, both kept in
-chrome.storage.local on the user's own device:
+The storage permission is used for three things, all kept on the user's own
+device. The first two are in chrome.storage.local, the third is in
+chrome.storage.session:
 
 1. Display and behaviour settings the user chooses:
   • theme (auto, light, or dark)
   • reading font size (13–22px)
   • page width
   • Mermaid diagrams, LaTeX math, and live reload, each on or off
+  • which sidebar tab is open (Contents or Files)
 
 2. Drafts of unsaved edits. When the user changes a document in the built-in
    editor and has not saved it, the extension keeps a copy so the work is not
@@ -41,6 +45,10 @@ chrome.storage.local on the user's own device:
    It is offered back when the user reopens that file, and is deleted once the
    edits are saved or discarded. At most 20 drafts are kept; older ones are
    deleted automatically.
+
+3. The folder the Files tab starts from, for each open browser tab, so the list
+   stays in place when the user moves between files. It is held in memory only,
+   and is gone when the tab or the browser is closed.
 
 Documents that are only read, not edited, are never stored. No browsing
 history or personal profile is kept, and nothing in storage is transmitted off
@@ -57,11 +65,24 @@ file:///* access is the only way the content script can read the raw Markdown
 text of the page the user has already opened and replace it with the rendered
 document.
 
-The permission is used solely to read and re-render a .md file that the user
-has deliberately opened in a tab, including re-reading that same file when it
-changes on disk (live reload, which can be turned off). No file is uploaded, copied, indexed, or
-transmitted anywhere, and the extension does not read, list, or access any
-file the user has not opened themselves.
+The permission is used for two things:
+
+1. To read and re-render a .md file that the user has deliberately opened in a
+   tab, including re-reading that same file when it changes on disk (live
+   reload, which can be turned off).
+
+2. To list the names of Markdown files and folders in the sidebar's Files tab,
+   so the user can open another file. The list starts in the folder of the open
+   document. Subfolders are read only when the user expands them or opens a
+   file inside them, and folders above it only when the user clicks the Up
+   button. Folders are read only while
+   the Files tab is showing: when the user selects it, when a page opens with it
+   already selected, or when the document is too short to have a table of
+   contents, in which case Files is the only tab.
+
+The extension never reads the contents of a file the user has not opened. The
+listed names are shown on screen and not stored. No file or file name is uploaded,
+copied, indexed, or transmitted anywhere.
 
 
 ──────────────────────────────────────────────────────────────────────

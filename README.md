@@ -23,6 +23,7 @@ Most Markdown viewers either require a paid app, force you through a web service
 - **Syntax highlighting** for 15+ languages — JavaScript, TypeScript, Python, Java, Go, Rust, C#, PHP, Ruby, Swift, Kotlin, SQL, Bash, CSS, HTML, JSON, YAML
 - **Mermaid diagram support** — flowcharts, sequence diagrams, Gantt charts, and more render inline automatically
 - **Collapsible TOC sidebar** — always-visible table of contents with scroll-spy; shrinks to an icon strip so it never gets in the way
+- **Files tab** — the Markdown files and folders around the open document; click to switch, expand subfolders, go up a level (Chrome/Edge)
 - **Dark / Light / Auto theme** — matches your OS preference and remembers your choice
 - **Copy button** on every code block
 
@@ -61,7 +62,7 @@ Most Markdown viewers either require a paid app, force you through a web service
 
 1. Open any `.md` file locally (`File → Open` in Chrome, or drag it into a tab)
 2. The extension renders it automatically — no click needed
-3. Use the **sidebar** to navigate headings; click the panel icon to collapse it
+3. Use the **sidebar** to navigate headings (**Contents**) or open another file nearby (**Files**); click the panel icon to collapse it
 4. Switch to **Edit** or **Split** mode to make changes, then hit `Ctrl+S` to save
 
 ### Mermaid diagrams
@@ -98,9 +99,19 @@ The Mermaid badge in the toolbar confirms diagram support is active. Theme updat
 ```text
 markdown-viewer/
 ├── manifest.json       # MV3 extension manifest
-├── content.js          # Parser, renderer, highlighter, editor logic
+├── content.js          # Entry point: detects Markdown pages, builds the UI
+├── parser.js           # Markdown parser, sanitizer, highlighter
+├── editor.js           # Table of contents, modes, editor, scroll sync
+├── find-replace.js     # Find & replace in the editor
+├── doc-state.js        # Unsaved edits, drafts, live reload
+├── sidebar.js          # Contents and Files tabs
+├── diagram-math.js     # Mermaid and KaTeX rendering
+├── lightbox.js         # Full-screen images and diagrams
+├── docx-export.js      # Export to Word
+├── settings.js         # Stored settings
 ├── content.css         # Light/dark themes, responsive layout
-├── background.js       # Service worker — storage init, badge updates
+├── background.js       # Service worker: badge, live reload, folder listing
+├── folder-list.js      # Folder listing helpers for the service worker
 ├── bridge.js           # Main-world bridge for Mermaid rendering
 ├── mermaid.min.js      # Mermaid library (bundled, no CDN call)
 ├── popup.html/js/css   # Extension popup (theme & font size)
@@ -117,9 +128,9 @@ markdown-viewer/
 
 | Browser | Version | Status |
 | :--- | :--- | :--- |
-| Chrome | 88+ | ✅ Full support |
-| Edge | 88+ | ✅ Full support |
-| Firefox | 109+ | ✅ Full support (MV3) |
+| Chrome | 103+ | ✅ Full support |
+| Edge | 103+ | ✅ Full support |
+| Firefox | 109+ | ✅ Without the Files tab |
 | Safari | — | ❌ No MV3 WebExtensions |
 
 ---

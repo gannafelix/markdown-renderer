@@ -85,7 +85,7 @@ body{
   border:1px solid #39424f;
   box-shadow:0 22px 60px rgba(0,0,0,.78), 0 2px 8px rgba(0,0,0,.5);
 }
-.popup img{display:block;width:280px}
+.popup img{display:block;width:300px}
 
 /* ── marquee (1400x560) ───────────────────────────────────────────────── */
 .marquee{width:1400px;height:560px}
@@ -146,7 +146,7 @@ GLOBE = ('<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="cu
 
 def winbar(url, light=False, ico=True):
     cls = "winbar light" if light else "winbar"
-    icon = '<img class="extico" src="app/icons/icon48.png" alt="">' if ico else ""
+    icon = '<img class="extico" src="../../icons/icon48.png" alt="">' if ico else ""
     return f"""<div class="{cls}">
       <span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>
       <div class="url">{GLOBE}{url}</div>{icon}
@@ -181,11 +181,11 @@ SHOTS = [
           "document. Both engines are bundled — nothing is fetched from a CDN.",
     ),
     dict(
-        out="shot-4", img="raw/search-light.png", light=True,
+        out="shot-4", img="raw/files-light.png", light=True,
         url="file:///C:/docs/webhook-guide.md",
-        h1="Search the whole document instantly",
-        p="Highlighted matches, next / previous navigation and a scroll-spy sidebar "
-          "that always knows where you are.",
+        h1="Browse the whole folder",
+        p="The Files tab lists the Markdown files and folders around the one you opened. "
+          "Click to switch — the tree stays where you left it.",
     ),
     dict(
         out="shot-5", img="raw/theme-dark.png", light=False, popup="raw/popup-dark.png",
@@ -201,7 +201,7 @@ for s in SHOTS:
     if s.get("popup"):
         popup_html = f'<div class="popup"><img src="{s["popup"]}" alt=""></div>'
     body = f"""<div class="stage shot">
-  <div class="eyebrow"><img src="app/icons/icon128.png" alt=""><span>Markdown Viewer &amp; Editor</span></div>
+  <div class="eyebrow"><img src="../../icons/icon128.png" alt=""><span>Markdown Viewer &amp; Editor</span></div>
   <div class="head"><h1>{s['h1']}</h1><p>{s['p']}</p></div>
   <div class="win">
     {winbar(s['url'], s['light'])}
@@ -215,7 +215,7 @@ for s in SHOTS:
 # ── marquee ───────────────────────────────────────────────────────────────────
 marquee = f"""<div class="stage marquee">
   <div class="copy">
-    <div class="mlogo"><img src="app/icons/icon128.png" alt=""><b>Markdown Viewer &amp; Editor</b></div>
+    <div class="mlogo"><img src="../../icons/icon128.png" alt=""><b>Markdown Viewer &amp; Editor</b></div>
     <h1>Markdown that just<br><span>opens and looks right</span></h1>
     <p>Render, edit and export any <b style="color:#cfe0f7;font-weight:600">.md</b> file
        straight from your browser. Offline, private, zero setup.</p>
@@ -236,7 +236,7 @@ print("wrote marquee")
 
 # ── small tile ────────────────────────────────────────────────────────────────
 tile = """<div class="stage tile">
-  <img src="app/icons/icon128.png" alt="">
+  <img src="../../icons/icon128.png" alt="">
   <h1>Markdown Viewer</h1>
   <div class="rule"></div>
   <p>Read &nbsp;·&nbsp; Edit &nbsp;·&nbsp; Export &nbsp;·&nbsp; Offline</p>

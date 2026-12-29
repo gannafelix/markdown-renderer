@@ -57,7 +57,7 @@ This document outlines potential enhancements and new features for the Markdown 
 - [ ] **Git integration** - Show git diff for changed files
 - [ ] **Frontmatter parsing** - YAML/TOML frontmatter support with metadata display
 - [ ] **Anchor links** - Copy anchor link on heading hover
-- [ ] **Sidebar file browser** - Navigate related files in current directory
+- [x] **Sidebar file browser** - Navigate related files in current directory
 - [ ] **Custom themes** - User-defined theme editor
 - [ ] **Sync scrolling** - Bi-directional scroll sync in split mode
 - [ ] **Presentation mode** - Slideshow-like presentation view

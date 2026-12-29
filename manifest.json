@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Markdown Viewer",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "minimum_chrome_version": "103",
   "description": "Renders Markdown files beautifully in your browser with syntax highlighting, TOC, and dark mode.",
 
   "permissions": ["storage"],

@@ -1,7 +1,7 @@
 # Folder Sidebar: Design and Plan
 
 **Date:** 2026-12-28
-**Status:** Approved 2026-12-28. Steps 1–4 done; step 5 to do.
+**Status:** Approved 2026-12-28. All steps done.
 **Target:** 1.2.0
 
 ## Summary
@@ -97,9 +97,9 @@ Each step leaves the extension working and can be committed on its own.
 3. **Tree (done).** Files, subfolders, current file, messages, keyboard and screen
    reader support.
 4. **Keeping place (done).** Per-tab starting folder, Up, refresh.
-5. **Release.** Browser test with the real extension on real folders, store
-   text, screenshots, README, version. Set `minimum_chrome_version` to 102:
-   `chrome.storage.session` needs it, and the store text still says 88.
+5. **Release (done).** Browser test with the real extension on real folders, store
+   text, screenshots, README, version. Set `minimum_chrome_version` to 103:
+   `AbortSignal.timeout` needs it (`chrome.storage.session` needs 102).
 
 ## Testing
 

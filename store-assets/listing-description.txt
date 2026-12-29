@@ -13,6 +13,7 @@ READING
 • Full GitHub Flavored Markdown — tables, task lists, fenced code blocks, strikethrough, nested blockquotes and lists, setext headings, ==highlighted text== and ^superscript^.
 • Syntax highlighting for 20 languages, including JavaScript, TypeScript, Python, Go, Rust, Java, C# and SQL.
 • Collapsible table of contents that follows you as you scroll, so you always know where you are in a long document. Collapse it to a slim icon strip when you want the full width.
+• Files tab — see the Markdown files and folders around the one you opened, and switch between them with a click. Expand subfolders, or go up a level to browse a whole project.
 • Full-text search with Ctrl+F — every match highlighted, a running match count, and Enter / Shift+Enter to jump between them.
 • Dark, light, or automatic theme that follows your system setting. Your choice is remembered.
 • Adjustable text size, from 13px to 22px.
@@ -66,7 +67,7 @@ There is no account, no cloud, and no telemetry. Your documents are read and ren
 It asks for exactly two things:
 
 • Storage — to remember your settings, and to keep a draft of edits you haven't saved yet so a closed tab doesn't lose your work. Drafts stay on your computer and are deleted once you save or discard them.
-• Access to file:// URLs — so it can render Markdown files that live on your own disk.
+• Access to file:// URLs — so it can render Markdown files that live on your own disk, and show the names of the Markdown files and folders around them in the Files tab. Folders are read only while you use that tab, and the names never leave your computer.
 
 Manifest V3, no third-party services, no remote code.
 
@@ -88,7 +89,7 @@ The extension works on files on your own computer. It does not run on Markdown f
 SUPPORTED FILES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Opens standard Markdown files (the .md extension) as well as the common Markdown filename variants. Works in Chrome and Edge 88 and later.
+Opens standard Markdown files (the .md extension) as well as the common Markdown filename variants. Works in Chrome and Edge 103 and later.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
