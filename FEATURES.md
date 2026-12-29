@@ -16,7 +16,7 @@ This document outlines potential enhancements and new features for the Markdown 
 ### High Impact
 
 - [x] **Search functionality** - Full-text search with highlighting ✅
-- [ ] **Export options** - Export to PDF, HTML, or copy formatted content
+- [x] **Export options** - Export to PDF, HTML, or copy formatted content
 - [x] **Footnotes support** - Add markdown footnote parsing and rendering
 - [ ] **Definition lists** - Support for `term : definition` syntax
 - [x] **Math support** - KaTeX integration for LaTeX math (using local files) ✅

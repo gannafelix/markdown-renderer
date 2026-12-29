@@ -40,7 +40,7 @@ $include = @(
 )
 # Content scripts come straight from the manifest so new ones are never missed.
 $include += $manifest.content_scripts | ForEach-Object { $_.js; $_.css }
-$include = $include | Select-Object -Unique
+$include = $include | Where-Object { $_ } | Select-Object -Unique
 
 # Files that ship inside an included folder but shouldn't be in the package.
 $exclude = @(

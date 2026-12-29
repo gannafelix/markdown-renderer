@@ -1512,7 +1512,18 @@ html, body { height: 100%; overflow: hidden; }
   #md-layout[data-mode="split"] { flex-direction: column; }
 }
 
-/* ── Export to DOCX button ─────────────────────────────────────────────── */
+/* The preview while exporting from Edit mode, which hides it */
+@media screen {
+  #md-layout[data-mode="edit"] #md-content.measuring {
+    display: block;
+    position: absolute;
+    width: 900px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* ── Export button and menu ─────────────────────────────────────────────── */
 #btn-export {
   display: inline-flex;
   align-items: center;
@@ -1531,6 +1542,35 @@ html, body { height: 100%; overflow: hidden; }
 #btn-export .spin {
   animation: md-spin 0.8s linear infinite;
 }
+#export-menu {
+  position: fixed;
+  z-index: 300;
+  min-width: 250px;
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+}
+#export-menu button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 8px 10px;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+#export-menu button:hover, #export-menu button:focus { background: var(--bg-code); }
+#md-root #export-menu button:focus-visible { outline-offset: -2px; }
+#export-menu kbd { color: var(--text-muted); font: inherit; font-size: 11px; }
 @keyframes md-spin {
   to {
     transform: rotate(360deg);
@@ -1771,7 +1811,7 @@ html, body { height: 100%; overflow: hidden; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   #md-root, #md-layout { display: block !important; height: auto !important; overflow: visible !important; }
   #md-bar, #search-container, #md-banner, #md-toc-wrap, #md-editor-pane, #md-toast,
-  #md-heading-connector, #md-quick-open, #md-image-folder, #md-image-lightbox, #md-diagram-lightbox,
+  #md-heading-connector, #export-menu, #md-quick-open, #md-image-folder, #md-image-lightbox, #md-diagram-lightbox,
   .heading-anchor, .cb-copy, .img-download-btn, .fn-back { display: none !important; }
   /* The preview prints even when the editor was showing. */
   #md-layout[data-mode] #md-content {

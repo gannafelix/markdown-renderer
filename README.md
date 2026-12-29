@@ -36,6 +36,7 @@ Most Markdown viewers either require a paid app, force you through a web service
 - **Smart editing** — Tab/Shift+Tab indent, auto-continue list items on Enter, scroll sync in Split mode
 - **Save back to disk** — uses the File System Access API; falls back to download
 - **Paste or drop images** — saved in an `images` folder beside the document and linked for you (Chrome/Edge)
+- **Export menu** — Word, a single self-contained HTML file, formatted text for email and Google Docs, or print / PDF
 - **Word & character count** live in the toolbar
 
 ---
@@ -94,6 +95,7 @@ The Mermaid badge in the toolbar confirms diagram support is active. Theme updat
 | `Ctrl+E` | Inline code |
 | `Ctrl+S` | Save file |
 | `Ctrl+Shift+O` | Go to another file by name |
+| `Ctrl+Shift+E` | Export to Word |
 
 ---
 
@@ -113,6 +115,7 @@ markdown-viewer/
 ├── diagram-math.js     # Mermaid and KaTeX rendering
 ├── lightbox.js         # Full-screen images and diagrams
 ├── docx-export.js      # Export to Word
+├── export-html.js      # Export to HTML, copy as formatted text
 ├── settings.js         # Stored settings
 ├── content.css         # Light/dark themes, responsive layout
 ├── background.js       # Service worker: badge, live reload, folder listing

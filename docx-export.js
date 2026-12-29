@@ -323,9 +323,7 @@ async function imgToBytes(imgEl) {
   const src = imgEl.currentSrc || imgEl.getAttribute("src") || "";
   if (!src) return null;
   try {
-    const resp = await fetch(src);
-    if (!resp.ok) throw new Error("HTTP " + resp.status);
-    const blob = await resp.blob();
+    const blob = await fetchImage(src);
     let ext = extFromMime(blob.type);
     if (ext === "png" || ext === "jpeg") {
       const bmp = await createImageBitmap(blob);

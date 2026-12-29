@@ -38,6 +38,30 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true; // async reply
 });
 
+// Reads one local image for the exports. Content scripts can show file:// images
+// but not read them. Only for our own Markdown pages, and only image files.
+const IMAGE_FILE = /\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i;
+const IMAGE_MAX = 25 * 1024 * 1024;
+
+async function readImage(url, sender) {
+  if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0 ||
+      !globalThis.MdFolders.folderOf(sender.url)) return { error: 'not-allowed' };
+  const u = new URL(url);
+  if (u.protocol !== 'file:' || !IMAGE_FILE.test(u.pathname)) return { error: 'not-allowed' };
+  const blob = await (await fetch(u.href.split(/[?#]/)[0], { cache: 'no-store' })).blob();
+  if (!blob.type.startsWith('image/') || blob.size > IMAGE_MAX) return { error: 'unsupported' };
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { type: blob.type, data: btoa(binary) }; // messages can't carry a Blob
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (!msg || msg.type !== 'mv-read-image') return;
+  readImage(msg.url, sender).then(reply, () => reply({ error: 'unreadable' }));
+  return true; // async reply
+});
+
 // ── Files sidebar ────────────────────────────────────────────────────────────
 // Lists Markdown files and folders by name; never reads what is in them. Each
 // tab has a starting folder, kept here rather than in the page. A page can only

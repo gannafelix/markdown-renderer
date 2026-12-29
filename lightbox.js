@@ -217,7 +217,7 @@ document.addEventListener('keydown', e => {
       closeLightbox();
       return;
     }
-    const wrap = e.target.closest('.mermaid-wrap');
+    const wrap = e.target.closest('#md-content .mermaid-wrap');
     if (!wrap) return;
     const svg = wrap.querySelector('svg');
     if (svg) openLightbox(svg);

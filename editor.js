@@ -152,8 +152,7 @@ function attachImageDownloadButtons(container) {
 
       try {
         // Try to fetch the image
-        const response = await fetch(src);
-        const blob = await response.blob();
+        const blob = await fetchImage(src);
 
         // Create download link
         const url = URL.createObjectURL(blob);
@@ -166,7 +165,7 @@ function attachImageDownloadButtons(container) {
           const urlObj = new URL(src, location.href);
           const pathname = urlObj.pathname;
           const match = pathname.match(/\/([^\/]+\.(png|jpg|jpeg|gif|webp|svg|bmp|ico))$/i);
-          if (match) filename = match[1];
+          if (match) filename = decodeURIComponent(match[1]);
         } catch {}
 
         // Ensure filename has extension

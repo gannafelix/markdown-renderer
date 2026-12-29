@@ -87,9 +87,9 @@ function render(src) {
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h4l2 8 4-16 2 8h4"/></svg>
             LaTeX
           </span>
-          <button id="btn-export" title="Export to Word (.docx) — Ctrl+Shift+E" aria-label="Export to DOCX">
+          <button id="btn-export" title="Export, copy or print" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 4 1.5-3 1.5 3 1.5-4"/></svg>
-            <span class="btn-label">DOCX</span>
+            <span class="btn-label">Export</span>
           </button>
           <button id="btn-search" title="Search (Ctrl+F)" aria-label="Search">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -99,6 +99,12 @@ function render(src) {
           </button>
         </div>
       </header>
+      <div id="export-menu" role="menu" aria-labelledby="btn-export" hidden>
+        <button type="button" role="menuitem" tabindex="-1" data-export="docx">Word document <kbd>Ctrl+Shift+E</kbd></button>
+        <button type="button" role="menuitem" tabindex="-1" data-export="html">Web page (HTML)</button>
+        <button type="button" role="menuitem" tabindex="-1" data-export="copy">Copy formatted text</button>
+        <button type="button" role="menuitem" tabindex="-1" data-export="print">Print or save as PDF <kbd>Ctrl+P</kbd></button>
+      </div>
 
       <div id="search-container" class="search-hidden" role="search" aria-label="Search in document">
         <div class="search-bar">
@@ -180,12 +186,12 @@ function render(src) {
     downloadFile(currentText());
   });
 
-  // ── Export to DOCX ────────────────────────────────────────────────────────
-  document.getElementById('btn-export').addEventListener('click', doExport);
+  // ── Export ────────────────────────────────────────────────────────────────
+  setupExportMenu();
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'E' || e.key === 'e')) {
       e.preventDefault();
-      doExport();
+      exportWord();
     }
   });
 
@@ -360,12 +366,15 @@ function watchSettings() {
   } catch {}
 }
 
-// ── Static output (DOCX export, print) ───────────────────────────────────────
+// ── Static output (exports, print) ───────────────────────────────────────
 
 // Diagrams bake in the current theme and render lazily (only when scrolled
 // into view). For output that leaves the screen, re-render them in the light
-// theme and force-render the pending ones. Returns an async restore function.
+// theme and force-render the pending ones. Formulas may still be on their way
+// after an edit. Returns an async restore function.
 async function prepareStaticOutput() {
+  // Edit mode hides the preview, and what is hidden has no size to measure.
+  document.getElementById('md-content').classList.add('measuring');
   const root = document.documentElement;
   const prevTheme = root.dataset.theme;
   const forceLight = prevTheme === 'dark' &&
@@ -376,7 +385,9 @@ async function prepareStaticOutput() {
   if (forceLight) { root.dataset.theme = 'light'; await refreshMermaidTheme(); }
   const pendingDiagrams = [...document.querySelectorAll('.mermaid-pending')];
   if (pendingDiagrams.length) await Promise.all(pendingDiagrams.map(b => _renderOneDiagram(b)));
+  if (viewerSettings.math) await Promise.all([...document.querySelectorAll('.math-pending')].map(_renderOneMath));
   return async () => {
+    document.getElementById('md-content').classList.remove('measuring');
     if (forceLight) { root.dataset.theme = prevTheme; await refreshMermaidTheme(); }
   };
 }
@@ -403,49 +414,103 @@ async function doPrint() {
   }
 }
 
-// ── Export to DOCX ───────────────────────────────────────────────────────────
+// ── Export ───────────────────────────────────────────────────────────────────
 
 const EXPORT_MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|mdtext)$/i;
 
-async function doExport() {
+// Runs `work(container, baseName)`, which returns the message to show, with the
+// button showing progress and the preview up to date and ready to be read.
+async function runExport(work) {
   const btn = document.getElementById('btn-export');
-  if (!btn || btn.classList.contains('exporting')) return;
-  if (!window.MdDocx) { showToast('Export unavailable'); return; }
+  if (btn.classList.contains('exporting')) return;
   if (currentMode === 'edit' || currentMode === 'split') flushPreview();
-
-  // #md-content is itself the .md-body container (see render()).
-  const container = document.getElementById('md-content');
-  if (!container) { showToast('Nothing to export'); return; }
-
   const orig = btn.innerHTML;
   btn.classList.add('exporting');
   btn.disabled = true;
   btn.innerHTML = '<svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><span class="btn-label">Exporting…</span>';
-
-  const restoreTheme = await prepareStaticOutput();
-
+  let restore = async () => {};
   try {
-    const base = (getFilename().replace(EXPORT_MD_EXT, '') || 'document');
-    const { skipped } = await window.MdDocx.export({
-      container,
-      filename: base + '.docx',
-      title: document.title || base,
-    });
-    showToast(skipped
-      ? `Exported — ${skipped} item${skipped > 1 ? 's' : ''} couldn't be embedded`
-      : 'Exported ' + base + '.docx');
+    restore = await prepareStaticOutput();
+    // #md-content is itself the .md-body container (see render()).
+    showToast(await work(document.getElementById('md-content'), getFilename().replace(EXPORT_MD_EXT, '') || 'document'));
   } catch (err) {
-    console.error('DOCX export failed:', err);
+    console.error('Export failed:', err);
     showToast('Export failed — see console');
   } finally {
-    await restoreTheme();
+    await restore();
     btn.classList.remove('exporting');
     btn.disabled = false;
     btn.innerHTML = orig;
   }
 }
 
+const exportedMessage = (name, skipped) => skipped
+  ? `Exported — ${skipped} item${skipped > 1 ? 's' : ''} couldn't be embedded`
+  : 'Exported ' + name;
+
+const exportWord = () => runExport(async (container, base) => {
+  const { skipped } = await window.MdDocx.export({ container, filename: base + '.docx', title: document.title || base });
+  return exportedMessage(base + '.docx', skipped);
+});
+
+const exportHtml = () => runExport(async (container, base) => {
+  const { html, skipped } = await buildHtmlFile(container, document.title || base);
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  Object.assign(document.createElement('a'), { href: url, download: base + '.html' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return exportedMessage(base + '.html', skipped);
+});
+
+const copyAsFormatted = () => runExport(async container => {
+  await copyFormatted(container);
+  return 'Copied — paste it into an email or document';
+});
+
+function setupExportMenu() {
+  const btn = document.getElementById('btn-export');
+  const menu = document.getElementById('export-menu');
+  const items = [...menu.querySelectorAll('button')];
+  const actions = { docx: exportWord, html: exportHtml, copy: copyAsFormatted, print: doPrint };
+
+  const toggle = open => {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const r = btn.getBoundingClientRect();
+    menu.style.top = r.bottom + 6 + 'px';
+    menu.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + 'px';
+    items[0].focus();
+  };
+  btn.addEventListener('click', () => toggle(menu.hidden));
+  menu.addEventListener('click', e => {
+    const item = e.target.closest('button');
+    if (!item) return;
+    toggle(false);
+    btn.focus();
+    actions[item.dataset.export]();
+  });
+  menu.addEventListener('keydown', e => {
+    const i = items.indexOf(document.activeElement);
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (to !== undefined) items[(to + items.length) % items.length].focus();
+    else if (e.key === 'Escape') { toggle(false); btn.focus(); }
+    else { if (e.key === 'Tab') toggle(false); return; }
+    e.preventDefault();
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) toggle(false);
+  });
+}
+
 // ── Init ─────────────────────────────────────────────────────────────────────
+
+// The manifest adds content.css to Markdown files only, never to other local
+// pages. Its patterns are case-sensitive and cover .md and .MD; for a name like
+// "a.Md" this returns the styles to add, else ''.
+async function missingStyles() {
+  if (getComputedStyle(document.documentElement).getPropertyValue('--toc-bg')) return '';
+  return (await fetch(chrome.runtime.getURL('content.css'))).text();
+}
 
 function init() {
   if (!isMarkdownPage()) return;
@@ -460,10 +525,11 @@ function init() {
   if (startHash) history.replaceState(null, '', location.pathname + location.search);
 
   // Settings first, so the page never flashes the wrong theme or size.
-  loadSettings().then(s => {
+  Promise.all([loadSettings(), missingStyles()]).then(([s, css]) => {
     viewerSettings = s;
     applyAppearance(s);
     render(src);
+    if (css) document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
     applyAppearance(s); // toolbar exists now (badges)
     initDocState(src);
     watchSettings();

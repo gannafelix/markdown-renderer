@@ -96,6 +96,19 @@ function readFileFromDisk() {
   });
 }
 
+// An image's data. The worker reads local ones; see mv-read-image there.
+async function fetchImage(src) {
+  const url = new URL(src, location.href);
+  if (url.protocol !== 'file:') {
+    const res = await fetch(url.href);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.blob();
+  }
+  const res = await chrome.runtime.sendMessage({ type: 'mv-read-image', url: url.href });
+  if (!res || res.error) throw new Error(res ? res.error : 'No response');
+  return new Blob([Uint8Array.from(atob(res.data), c => c.charCodeAt(0))], { type: res.type });
+}
+
 // Re-renders the page from new text, keeping scroll position.
 function applyExternalContent(text) {
   const content = document.getElementById('md-content');

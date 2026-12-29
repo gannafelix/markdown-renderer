@@ -11,9 +11,22 @@
   "content_scripts": [
     {
       "matches": ["file:///*"],
-      "js": ["settings.js", "parser.js", "diagram-math.js", "lightbox.js", "editor.js", "find-replace.js", "doc-state.js", "sidebar.js", "quick-open.js", "paste-images.js", "docx-export.js", "content.js"],
-      "css": ["content.css"],
+      "js": ["settings.js", "parser.js", "diagram-math.js", "lightbox.js", "editor.js", "find-replace.js", "doc-state.js", "sidebar.js", "quick-open.js", "paste-images.js", "docx-export.js", "export-html.js", "content.js"],
       "run_at": "document_end",
+      "all_frames": false
+    },
+    {
+      "matches": ["file:///*"],
+      "include_globs": [
+        "*.md", "*.md#*", "*.md\\?*", "*.MD", "*.MD#*", "*.MD\\?*",
+        "*.markdown", "*.markdown#*", "*.markdown\\?*", "*.MARKDOWN", "*.MARKDOWN#*", "*.MARKDOWN\\?*",
+        "*.mdown", "*.mdown#*", "*.mdown\\?*", "*.MDOWN", "*.MDOWN#*", "*.MDOWN\\?*",
+        "*.mkd", "*.mkd#*", "*.mkd\\?*", "*.MKD", "*.MKD#*", "*.MKD\\?*",
+        "*.mkdn", "*.mkdn#*", "*.mkdn\\?*", "*.MKDN", "*.MKDN#*", "*.MKDN\\?*",
+        "*.mdwn", "*.mdwn#*", "*.mdwn\\?*", "*.MDWN", "*.MDWN#*", "*.MDWN\\?*",
+        "*.mdtext", "*.mdtext#*", "*.mdtext\\?*", "*.MDTEXT", "*.MDTEXT#*", "*.MDTEXT\\?*"
+      ],
+      "css": ["content.css"],
       "all_frames": false
     }
   ],
@@ -41,7 +54,7 @@
 
   "web_accessible_resources": [
     {
-      "resources": ["icons/*", "mermaid.min.js", "bridge.js", "katex/*", "katex/fonts/*"],
+      "resources": ["icons/*", "content.css", "mermaid.min.js", "bridge.js", "katex/*", "katex/fonts/*"],
       "matches": ["<all_urls>"]
     }
   ],
