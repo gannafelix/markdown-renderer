@@ -1,5 +1,6 @@
-// Minimal service worker — keeps the extension alive and handles icon badge.
-
+// Service worker: toolbar badge, re-reading the open file (live reload), and
+// listing its folder for the Files sidebar.
+import './folder-list.js';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.get('theme', data => {
@@ -36,3 +37,53 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     .then(text => reply({ text }), e => reply({ error: e.message }));
   return true; // async reply
 });
+
+// ── Files sidebar ────────────────────────────────────────────────────────────
+// Lists Markdown files and folders by name; never reads what is in them. Each
+// tab has a starting folder, kept here rather than in the page. A page can only
+// ask about folders inside it, and can only widen it one level at a time.
+
+const rootKey = tabId => 'folderRoot:' + tabId;
+
+async function listFolder(url) {
+  const { parseListing, visibleEntries } = globalThis.MdFolders;
+  let html;
+  try {
+    html = await (await fetch(url, { cache: 'no-store' })).text();
+  } catch {
+    return { error: 'unreadable' }; // missing, no permission, or file access is off
+  }
+  const entries = parseListing(html, url);
+  return entries ? { entries: visibleEntries(entries) } : { error: 'unsupported' };
+}
+
+async function handleFolderMessage(msg, sender) {
+  const { isInside, parentOf, rootFor } = globalThis.MdFolders;
+  if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return { error: 'not-allowed' };
+  const key = rootKey(sender.tab.id);
+  let root = rootFor(sender.url, (await chrome.storage.session.get(key))[key]);
+  if (!root) return { error: 'not-allowed' };
+
+  let folder = root;
+  if (msg.type === 'mv-folder-up') {
+    folder = parentOf(root);
+    if (!folder) return { error: 'at-top' };
+  } else if (msg.url !== undefined) {
+    if (!isInside(msg.url, root)) return { error: 'not-allowed' };
+    folder = new URL(msg.url).href;
+  }
+
+  const result = await listFolder(folder);
+  if (result.error) return result;
+  if (msg.type === 'mv-folder-up') root = folder;
+  await chrome.storage.session.set({ [key]: root });
+  return { root, folder, canGoUp: !!parentOf(root), entries: result.entries };
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (!msg || (msg.type !== 'mv-list-folder' && msg.type !== 'mv-folder-up')) return;
+  handleFolderMessage(msg, sender).then(reply, () => reply({ error: 'failed' }));
+  return true; // async reply
+});
+
+chrome.tabs.onRemoved.addListener(tabId => { chrome.storage.session.remove(rootKey(tabId)); });

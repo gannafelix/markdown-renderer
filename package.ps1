@@ -29,6 +29,7 @@ New-Item -ItemType Directory -Path $stagingDir | Out-Null
 $include = @(
     'manifest.json',
     'background.js',
+    'folder-list.js',
     'bridge.js',
     'popup.html',
     'popup.css',
