@@ -1,7 +1,7 @@
 # Folder Sidebar: Design and Plan
 
 **Date:** 2026-12-28
-**Status:** Approved 2026-12-28. Steps 1–3 done; steps 4–5 to do.
+**Status:** Approved 2026-12-28. Steps 1–4 done; step 5 to do.
 **Target:** 1.2.0
 
 ## Summary
@@ -19,6 +19,8 @@ permissions we already ship (`storage`, `file:///*`):
   its directory page, with one `addRow(name, urlName, isDir, …)` call per entry.
   Names with spaces and Vietnamese characters came through correctly.
 - A missing folder rejects the fetch, so it can be told apart from an empty one.
+- A folder the user has no access to never finishes loading, so the worker
+  gives up after 8 seconds.
 - A content script cannot do this itself; it must ask the worker.
 
 | | Worker reads the listing (chosen) | `showDirectoryPicker()` |
@@ -94,7 +96,7 @@ Each step leaves the extension working and can be committed on its own.
    behave exactly as now: scroll following, collapsed sections, edit mode.
 3. **Tree (done).** Files, subfolders, current file, messages, keyboard and screen
    reader support.
-4. **Keeping place.** Per-tab starting folder, Up, refresh.
+4. **Keeping place (done).** Per-tab starting folder, Up, refresh.
 5. **Release.** Browser test with the real extension on real folders, store
    text, screenshots, README, version. Set `minimum_chrome_version` to 102:
    `chrome.storage.session` needs it, and the store text still says 88.

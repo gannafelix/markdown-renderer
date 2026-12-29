@@ -45,13 +45,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 const rootKey = tabId => 'folderRoot:' + tabId;
 
+// Chrome never finishes the page of a folder the user has no access to.
+const LIST_TIMEOUT = 8000;
+
 async function listFolder(url) {
   const { parseListing, visibleEntries } = globalThis.MdFolders;
   let html;
   try {
-    html = await (await fetch(url, { cache: 'no-store' })).text();
+    html = await (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(LIST_TIMEOUT) })).text();
   } catch {
-    return { error: 'unreadable' }; // missing, no permission, or file access is off
+    return { error: 'unreadable' }; // missing, no access, or file access is off
   }
   const entries = parseListing(html, url);
   return entries ? { entries: visibleEntries(entries) } : { error: 'unsupported' };
@@ -61,7 +64,8 @@ async function handleFolderMessage(msg, sender) {
   const { isInside, parentOf, rootFor } = globalThis.MdFolders;
   if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return { error: 'not-allowed' };
   const key = rootKey(sender.tab.id);
-  let root = rootFor(sender.url, (await chrome.storage.session.get(key))[key]);
+  const remembered = (await chrome.storage.session.get(key))[key];
+  let root = rootFor(sender.url, remembered);
   if (!root) return { error: 'not-allowed' };
 
   let folder = root;
@@ -76,7 +80,8 @@ async function handleFolderMessage(msg, sender) {
   const result = await listFolder(folder);
   if (result.error) return result;
   if (msg.type === 'mv-folder-up') root = folder;
-  await chrome.storage.session.set({ [key]: root });
+  // Only when it changed, so a slow listing can't undo an Up that came after it.
+  if (root !== remembered) await chrome.storage.session.set({ [key]: root });
   return { root, folder, canGoUp: !!parentOf(root), entries: result.entries };
 }
 

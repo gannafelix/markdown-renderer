@@ -10,11 +10,18 @@ let _sidebarTab = 'contents';
 function buildSidebarHTML() {
   const tab = (key, label) =>
     `<button type="button" role="tab" class="side-tab" id="md-tab-${key}" data-tab="${key}" aria-controls="md-panel-${key}">${label}</button>`;
+  const icon = d => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   return `
           <div id="md-side-tabs" role="tablist" aria-label="Sidebar">${tab('contents', 'Contents')}${tab('files', 'Files')}</div>
           <div id="md-panel-contents" class="side-panel" role="tabpanel" aria-labelledby="md-tab-contents"></div>
           <div id="md-panel-files" class="side-panel" role="tabpanel" aria-labelledby="md-tab-files" hidden>
-            <nav id="md-files" aria-label="Files"><p class="side-empty side-loading">Loading…</p></nav>
+            <div id="md-files-bar">
+              <span id="md-files-root"></span>
+              <button type="button" id="btn-files-up" aria-disabled="true" title="Up one folder" aria-label="Up one folder">${icon('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>')}</button>
+              <button type="button" id="btn-files-refresh" title="Refresh files" aria-label="Refresh files">${icon('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>')}</button>
+            </div>
+            <p id="md-files-status" class="side-empty" role="status"></p>
+            <nav id="md-files" aria-label="Files"></nav>
           </div>`;
 }
 
@@ -69,7 +76,8 @@ function updateSidebarTabs() {
 
 // ── Files ────────────────────────────────────────────────────────────────────
 // The worker reads the folders (see background.js). Subfolders are read when
-// they are expanded, and the whole tree again each time the tab is opened.
+// they are expanded, and the whole tree again each time the tab is opened, on
+// Refresh, and on Up, which moves the starting folder.
 
 const FOLDER_CHEVRON = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
 
@@ -85,10 +93,10 @@ function fileKey(url) {
   return /^\/[a-z]:/i.test(path) ? path.toLowerCase() : path;
 }
 
-function askForFolder(url) {
+function askForFolder(url, type = 'mv-list-folder') {
   return new Promise(resolve => {
     try {
-      chrome.runtime.sendMessage({ type: 'mv-list-folder', url }, res => {
+      chrome.runtime.sendMessage({ type, url }, res => {
         resolve(chrome.runtime.lastError || !res ? { error: 'failed' } : res);
       });
     } catch {
@@ -140,11 +148,35 @@ async function buildFolder(res) {
   return ul;
 }
 
-async function loadFileTree() {
+// Names the starting folder above the tree. A drive or "/" has no name of its
+// own, so its path is used.
+function showTreeRoot(res) {
+  const { host, pathname } = new URL(res.root);
+  let path = pathname;
+  try { path = decodeURIComponent(path); } catch { /* name isn't UTF-8 */ }
+  if (host) path = '//' + host + path;
+  else if (/^\/[a-z]:/i.test(path)) path = path.slice(1);
+  const label = document.getElementById('md-files-root');
+  label.textContent = path.split('/').filter(Boolean).pop() || path;
+  label.title = path;
+  // Not `disabled`, which would drop keyboard focus on reaching the top.
+  document.getElementById('btn-files-up').setAttribute('aria-disabled', String(!res.canGoUp));
+}
+
+async function loadFileTree(up = false) {
   const load = ++_treeLoad;
   const tree = document.getElementById('md-files');
-  const res = await askForFolder();
+  const status = document.getElementById('md-files-status');
+  status.textContent = '';
+  let done = false;
+  setTimeout(() => { if (load === _treeLoad && !done) status.textContent = 'Loading…'; }, 400);
+  const res = await askForFolder(undefined, up ? 'mv-folder-up' : undefined);
   if (load !== _treeLoad) return;
+  if (up && res.error) { // keep the tree that is there
+    done = true;
+    status.textContent = res.error === 'reload' ? folderMessage('reload') : "The folder above can't be opened.";
+    return;
+  }
   const moved = !res.error && res.root !== _treeRoot;
   if (moved) {
     _treeRoot = res.root;
@@ -158,7 +190,15 @@ async function loadFileTree() {
   }
   const list = await buildFolder(res);
   if (load !== _treeLoad) return;
+  done = true;
+  status.textContent = '';
   tree.replaceChildren(list);
+  if (!res.error) showTreeRoot(res);
+  // Folders opened or closed while this was loading.
+  tree.querySelectorAll('button').forEach(btn => {
+    const open = btn.getAttribute('aria-expanded') === 'true';
+    if (open !== _openFolders.has(fileKey(btn.dataset.url))) toggleFolder(btn);
+  });
   if (moved) {
     const current = tree.querySelector('[aria-current]');
     if (current) {
@@ -185,6 +225,10 @@ async function toggleFolder(btn) {
 }
 
 function setupFileTree() {
+  document.getElementById('btn-files-refresh').addEventListener('click', () => loadFileTree());
+  document.getElementById('btn-files-up').addEventListener('click', e => {
+    if (e.currentTarget.getAttribute('aria-disabled') === 'false') loadFileTree(true);
+  });
   const tree = document.getElementById('md-files');
   tree.addEventListener('click', e => {
     const btn = e.target.closest('button');
