@@ -1,7 +1,7 @@
 # Folder Sidebar: Design and Plan
 
 **Date:** 2026-12-28
-**Status:** Approved 2026-12-28. Steps 1–2 done; steps 3–5 to do.
+**Status:** Approved 2026-12-28. Steps 1–3 done; steps 4–5 to do.
 **Target:** 1.2.0
 
 ## Summary
@@ -92,7 +92,7 @@ Each step leaves the extension working and can be committed on its own.
    including rejected requests (outside the folder, `..`, non-Markdown sender).
 2. **Tabs (done).** Contents and Files tabs with an empty Files panel. Contents must
    behave exactly as now: scroll following, collapsed sections, edit mode.
-3. **Tree.** Files, subfolders, current file, messages, keyboard and screen
+3. **Tree (done).** Files, subfolders, current file, messages, keyboard and screen
    reader support.
 4. **Keeping place.** Per-tab starting folder, Up, refresh.
 5. **Release.** Browser test with the real extension on real folders, store
