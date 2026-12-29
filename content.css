@@ -497,7 +497,7 @@ html, body { height: 100%; overflow: hidden; }
 #md-files-bar button:hover { background: var(--bg-code); color: var(--text); }
 #md-files-bar button[aria-disabled="true"] { opacity: 0.4; background: none; cursor: default; }
 /* Go to file (quick-open.js) */
-#md-quick-open {
+:is(#md-quick-open, #md-image-folder) {
   position: fixed;
   inset: 0;
   z-index: 99999;
@@ -553,6 +553,38 @@ html, body { height: 100%; overflow: hidden; }
 .qo-tag { flex-shrink: 0; color: var(--text-muted); font-size: 12px; }
 .qo-status { margin: 0; padding: 8px 16px 10px; color: var(--text-muted); font-size: 12px; }
 .qo-status:empty { display: none; }
+
+/* Choosing the folder for pasted images (paste-images.js) */
+.if-box { max-width: 480px; padding: 20px; line-height: 1.5; }
+.if-box h2 { margin: 0 0 8px; font-size: 17px; }
+.if-box p { margin: 0 0 12px; }
+.if-path {
+  padding: 8px 10px;
+  background: var(--bg-code);
+  border-radius: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.if-error { color: #cf222e; }
+[data-theme="dark"] .if-error { color: #f85149; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .if-error { color: #f85149; } }
+.if-box p.if-error { margin: 12px 0 0; }
+.if-box p.if-error:empty { display: none; }
+.if-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.if-buttons button {
+  padding: 7px 14px;
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.if-buttons button:hover { background: var(--btn-hover); }
+.if-buttons .if-choose { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
+.if-buttons .if-choose:hover { background: #1a5fcc; }
+.if-buttons button:disabled { opacity: 0.6; cursor: default; }
+.if-buttons button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
 #md-files-status { margin: 0; padding: 8px 20px 0; }
 #md-files-status:empty { display: none; }
@@ -1739,7 +1771,7 @@ html, body { height: 100%; overflow: hidden; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   #md-root, #md-layout { display: block !important; height: auto !important; overflow: visible !important; }
   #md-bar, #search-container, #md-banner, #md-toc-wrap, #md-editor-pane, #md-toast,
-  #md-heading-connector, #md-quick-open, #md-image-lightbox, #md-diagram-lightbox,
+  #md-heading-connector, #md-quick-open, #md-image-folder, #md-image-lightbox, #md-diagram-lightbox,
   .heading-anchor, .cb-copy, .img-download-btn, .fn-back { display: none !important; }
   /* The preview prints even when the editor was showing. */
   #md-layout[data-mode] #md-content {

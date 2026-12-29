@@ -35,6 +35,7 @@ Most Markdown viewers either require a paid app, force you through a web service
 - **Keyboard shortcuts** — `Ctrl+B` Bold · `Ctrl+I` Italic · `Ctrl+K` Link · `Ctrl+E` Inline Code · `Ctrl+S` Save
 - **Smart editing** — Tab/Shift+Tab indent, auto-continue list items on Enter, scroll sync in Split mode
 - **Save back to disk** — uses the File System Access API; falls back to download
+- **Paste or drop images** — saved in an `images` folder beside the document and linked for you (Chrome/Edge)
 - **Word & character count** live in the toolbar
 
 ---
@@ -108,6 +109,7 @@ markdown-viewer/
 ├── doc-state.js        # Unsaved edits, drafts, live reload
 ├── sidebar.js          # Contents and Files tabs
 ├── quick-open.js       # Go to file by name
+├── paste-images.js     # Saving pasted and dropped images
 ├── diagram-math.js     # Mermaid and KaTeX rendering
 ├── lightbox.js         # Full-screen images and diagrams
 ├── docx-export.js      # Export to Word

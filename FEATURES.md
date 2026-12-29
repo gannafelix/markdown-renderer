@@ -43,6 +43,7 @@ This document outlines potential enhancements and new features for the Markdown 
 
 - [x] **Find/replace** - In-editor find and replace functionality
 - [x] **Auto-save** - Periodic auto-save with crash recovery
+- [x] **Paste images** - Paste or drop an image; it is saved beside the document and linked
 - [ ] **Spell checking** - Enhanced browser spellcheck integration
 
 ### Advanced

@@ -192,6 +192,7 @@ function render(src) {
   // ── Editor textarea ───────────────────────────────────────────────────────
   const editorEl = document.getElementById('md-editor');
   editorEl.addEventListener('keydown', handleEditorKeydown);
+  setupImagePaste(editorEl);
   editorEl.addEventListener('input', () => {
     schedulePreviewUpdate();
     updateWordCount();
