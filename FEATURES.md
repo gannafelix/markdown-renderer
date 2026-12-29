@@ -17,18 +17,18 @@ This document outlines potential enhancements and new features for the Markdown 
 
 - [x] **Search functionality** - Full-text search with highlighting ✅
 - [ ] **Export options** - Export to PDF, HTML, or copy formatted content
-- [ ] **Footnotes support** - Add markdown footnote parsing and rendering
+- [x] **Footnotes support** - Add markdown footnote parsing and rendering
 - [ ] **Definition lists** - Support for `term : definition` syntax
 - [x] **Math support** - KaTeX integration for LaTeX math (using local files) ✅
 - [x] **Emoji support** - GitHub-flavored emoji shortcodes ✅
 
 ### Medium Priority
 
-- [ ] **Task checkboxes** - Make them interactive (toggleable state)
+- [x] **Task checkboxes** - Make them interactive (toggleable state)
 - [ ] **Code block line numbers** - Optional line numbering
-- [ ] **File tree navigation** - For multi-file projects in a directory
-- [ ] **Reading time** - Estimated reading time display
-- [ ] **Print styles** - Optimized print CSS
+- [x] **File tree navigation** - For multi-file projects in a directory
+- [x] **Reading time** - Estimated reading time display
+- [x] **Print styles** - Optimized print CSS
 
 ## ⚡ Performance
 
@@ -41,8 +41,8 @@ This document outlines potential enhancements and new features for the Markdown 
 
 ### High Value
 
-- [ ] **Find/replace** - In-editor find and replace functionality
-- [ ] **Auto-save** - Periodic auto-save with crash recovery
+- [x] **Find/replace** - In-editor find and replace functionality
+- [x] **Auto-save** - Periodic auto-save with crash recovery
 - [ ] **Spell checking** - Enhanced browser spellcheck integration
 
 ### Advanced
@@ -55,11 +55,12 @@ This document outlines potential enhancements and new features for the Markdown 
 ## 🚀 Advanced Features
 
 - [ ] **Git integration** - Show git diff for changed files
-- [ ] **Frontmatter parsing** - YAML/TOML frontmatter support with metadata display
-- [ ] **Anchor links** - Copy anchor link on heading hover
+- [x] **Frontmatter parsing** - YAML/TOML frontmatter support with metadata display
+- [x] **Anchor links** - Copy anchor link on heading hover
 - [x] **Sidebar file browser** - Navigate related files in current directory
+- [x] **Quick open** - Go to a file by name (Ctrl+Shift+O), recent files first
 - [ ] **Custom themes** - User-defined theme editor
-- [ ] **Sync scrolling** - Bi-directional scroll sync in split mode
+- [x] **Sync scrolling** - Bi-directional scroll sync in split mode
 - [ ] **Presentation mode** - Slideshow-like presentation view
 - [ ] **Collapsible sections** - Fold long sections of content
 

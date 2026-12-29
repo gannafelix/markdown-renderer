@@ -1,4 +1,4 @@
-/* global chrome, viewerSettings, saveSetting */
+/* global chrome, viewerSettings, saveSetting, openQuickOpen */
 // Sidebar tabs: Contents (the table of contents, built by editor.js) and Files
 // (the folder around the open document).
 'use strict';
@@ -17,6 +17,7 @@ function buildSidebarHTML() {
           <div id="md-panel-files" class="side-panel" role="tabpanel" aria-labelledby="md-tab-files" hidden>
             <div id="md-files-bar">
               <span id="md-files-root"></span>
+              <button type="button" id="btn-files-find" title="Go to file — Ctrl+Shift+O" aria-label="Go to file">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</button>
               <button type="button" id="btn-files-up" aria-disabled="true" title="Up one folder" aria-label="Up one folder">${icon('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>')}</button>
               <button type="button" id="btn-files-refresh" title="Refresh files" aria-label="Refresh files">${icon('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>')}</button>
             </div>
@@ -93,6 +94,15 @@ function fileKey(url) {
   return /^\/[a-z]:/i.test(path) ? path.toLowerCase() : path;
 }
 
+// A folder or file as people write it: "C:/docs/", "//server/share/".
+function displayPath(url) {
+  const { host, pathname } = new URL(url);
+  let path = pathname;
+  try { path = decodeURIComponent(path); } catch { /* name isn't UTF-8 */ }
+  if (host) return '//' + host + path;
+  return /^\/[a-z]:/i.test(path) ? path.slice(1) : path;
+}
+
 function askForFolder(url, type = 'mv-list-folder') {
   return new Promise(resolve => {
     try {
@@ -151,11 +161,7 @@ async function buildFolder(res) {
 // Names the starting folder above the tree. A drive or "/" has no name of its
 // own, so its path is used.
 function showTreeRoot(res) {
-  const { host, pathname } = new URL(res.root);
-  let path = pathname;
-  try { path = decodeURIComponent(path); } catch { /* name isn't UTF-8 */ }
-  if (host) path = '//' + host + path;
-  else if (/^\/[a-z]:/i.test(path)) path = path.slice(1);
+  const path = displayPath(res.root);
   const label = document.getElementById('md-files-root');
   label.textContent = path.split('/').filter(Boolean).pop() || path;
   label.title = path;
@@ -225,6 +231,7 @@ async function toggleFolder(btn) {
 }
 
 function setupFileTree() {
+  document.getElementById('btn-files-find').addEventListener('click', openQuickOpen);
   document.getElementById('btn-files-refresh').addEventListener('click', () => loadFileTree());
   document.getElementById('btn-files-up').addEventListener('click', e => {
     if (e.currentTarget.getAttribute('aria-disabled') === 'false') loadFileTree(true);

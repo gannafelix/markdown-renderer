@@ -47,12 +47,17 @@ const rootKey = tabId => 'folderRoot:' + tabId;
 
 // Chrome never finishes the page of a folder the user has no access to.
 const LIST_TIMEOUT = 8000;
+// Quick open reads many folders, so it gives up on each one sooner.
+const FIND_FOLDER_TIME = 1500;
+const FIND_TIME = 6000;
 
-async function listFolder(url) {
+const FOLDER_MESSAGES = ['mv-list-folder', 'mv-folder-up', 'mv-find-files', 'mv-recent-files'];
+
+async function listFolder(url, timeout = LIST_TIMEOUT) {
   const { parseListing, visibleEntries } = globalThis.MdFolders;
   let html;
   try {
-    html = await (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(LIST_TIMEOUT) })).text();
+    html = await (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeout) })).text();
   } catch {
     return { error: 'unreadable' }; // missing, no access, or file access is off
   }
@@ -61,12 +66,21 @@ async function listFolder(url) {
 }
 
 async function handleFolderMessage(msg, sender) {
-  const { isInside, parentOf, rootFor } = globalThis.MdFolders;
+  const { isInside, parentOf, rootFor, findFiles } = globalThis.MdFolders;
   if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return { error: 'not-allowed' };
   const key = rootKey(sender.tab.id);
   const remembered = (await chrome.storage.session.get(key))[key];
   let root = rootFor(sender.url, remembered);
   if (!root) return { error: 'not-allowed' };
+
+  if (msg.type === 'mv-recent-files') return { files: await recentFiles() };
+  if (msg.type === 'mv-find-files') {
+    // Remembered like the Files tab's, so the next search covers the same files.
+    if (root !== remembered) await chrome.storage.session.set({ [key]: root });
+    const end = Date.now() + FIND_TIME;
+    const list = async url => (await listFolder(url, FIND_FOLDER_TIME)).entries || null;
+    return { root, ...await findFiles(root, list, { timeUp: () => Date.now() > end }) };
+  }
 
   let folder = root;
   if (msg.type === 'mv-folder-up') {
@@ -86,9 +100,28 @@ async function handleFolderMessage(msg, sender) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (!msg || (msg.type !== 'mv-list-folder' && msg.type !== 'mv-folder-up')) return;
+  if (!msg || !FOLDER_MESSAGES.includes(msg.type)) return;
   handleFolderMessage(msg, sender).then(reply, () => reply({ error: 'failed' }));
   return true; // async reply
 });
 
 chrome.tabs.onRemoved.addListener(tabId => { chrome.storage.session.remove(rootKey(tabId)); });
+
+// ── Recent files ─────────────────────────────────────────────────────────────
+// Shown first in quick open. Kept in memory only, so they are gone when the
+// browser closes; files opened in incognito windows are left out.
+
+const RECENT_KEY = 'recentFiles';
+const RECENT_MAX = 20;
+let recentQueue = Promise.resolve(); // one update at a time
+
+const recentFiles = async () => (await chrome.storage.session.get(RECENT_KEY))[RECENT_KEY] || [];
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status !== 'complete' || tab.incognito || !globalThis.MdFolders.folderOf(tab.url)) return;
+  const url = tab.url.split(/[?#]/)[0];
+  recentQueue = recentQueue.then(async () => {
+    const others = (await recentFiles()).filter(u => u !== url);
+    await chrome.storage.session.set({ [RECENT_KEY]: [url, ...others].slice(0, RECENT_MAX) });
+  }).catch(() => {});
+});

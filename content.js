@@ -256,7 +256,8 @@ function render(src) {
 
   // Global shortcuts. Ctrl+F searches the preview — or, while editing, opens
   // the editor's find bar; Ctrl+H is find & replace; Ctrl+S saves from any
-  // mode (e.g. after ticking task checkboxes); Ctrl+P prints.
+  // mode (e.g. after ticking task checkboxes); Ctrl+P prints; Ctrl+Shift+O goes
+  // to another file.
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
@@ -272,6 +273,9 @@ function render(src) {
     } else if (key === 's' && !e.shiftKey && document.activeElement !== document.getElementById('md-editor')) {
       e.preventDefault(); // the editor's own handler covers Ctrl+S inside it
       saveFile();
+    } else if (key === 'o' && e.shiftKey) {
+      e.preventDefault();
+      openQuickOpen();
     } else if (key === 'p' && !e.shiftKey) {
       e.preventDefault();
       doPrint();

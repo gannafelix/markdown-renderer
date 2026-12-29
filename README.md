@@ -24,6 +24,7 @@ Most Markdown viewers either require a paid app, force you through a web service
 - **Mermaid diagram support** — flowcharts, sequence diagrams, Gantt charts, and more render inline automatically
 - **Collapsible TOC sidebar** — always-visible table of contents with scroll-spy; shrinks to an icon strip so it never gets in the way
 - **Files tab** — the Markdown files and folders around the open document; click to switch, expand subfolders, go up a level (Chrome/Edge)
+- **Quick open** — `Ctrl+Shift+O`, type part of a file name, press Enter; recent files come first (Chrome/Edge)
 - **Dark / Light / Auto theme** — matches your OS preference and remembers your choice
 - **Copy button** on every code block
 
@@ -91,6 +92,7 @@ The Mermaid badge in the toolbar confirms diagram support is active. Theme updat
 | `Ctrl+K` | Insert link |
 | `Ctrl+E` | Inline code |
 | `Ctrl+S` | Save file |
+| `Ctrl+Shift+O` | Go to another file by name |
 
 ---
 
@@ -105,6 +107,7 @@ markdown-viewer/
 ├── find-replace.js     # Find & replace in the editor
 ├── doc-state.js        # Unsaved edits, drafts, live reload
 ├── sidebar.js          # Contents and Files tabs
+├── quick-open.js       # Go to file by name
 ├── diagram-math.js     # Mermaid and KaTeX rendering
 ├── lightbox.js         # Full-screen images and diagrams
 ├── docx-export.js      # Export to Word

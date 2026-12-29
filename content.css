@@ -496,6 +496,64 @@ html, body { height: 100%; overflow: hidden; }
 }
 #md-files-bar button:hover { background: var(--bg-code); color: var(--text); }
 #md-files-bar button[aria-disabled="true"] { opacity: 0.4; background: none; cursor: default; }
+/* Go to file (quick-open.js) */
+#md-quick-open {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 12vh 16px 16px;
+  background: rgba(0, 0, 0, 0.4);
+}
+.qo-box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  max-height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-size: 14px;
+}
+.qo-box input {
+  flex-shrink: 0;
+  padding: 14px 16px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  outline: none; /* the only field in the dialog, and always focused */
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+.qo-box input::placeholder { color: var(--text-muted); }
+.qo-list { max-height: 50vh; overflow-y: auto; padding: 6px; }
+.qo-list:empty { display: none; }
+.qo-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.qo-list a:hover { background: var(--bg-alt); }
+.qo-list a[aria-selected="true"] { background: var(--bg-code); box-shadow: inset 2px 0 0 var(--toc-active); }
+.qo-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qo-name { flex: 0 1 auto; min-width: 40%; }
+.qo-name b { color: var(--link); }
+.qo-dir { flex: 1 1 0; color: var(--text-muted); font-size: 12px; }
+.qo-tag { flex-shrink: 0; color: var(--text-muted); font-size: 12px; }
+.qo-status { margin: 0; padding: 8px 16px 10px; color: var(--text-muted); font-size: 12px; }
+.qo-status:empty { display: none; }
+
 #md-files-status { margin: 0; padding: 8px 20px 0; }
 #md-files-status:empty { display: none; }
 
@@ -1681,7 +1739,7 @@ html, body { height: 100%; overflow: hidden; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   #md-root, #md-layout { display: block !important; height: auto !important; overflow: visible !important; }
   #md-bar, #search-container, #md-banner, #md-toc-wrap, #md-editor-pane, #md-toast,
-  #md-heading-connector, #md-image-lightbox, #md-diagram-lightbox,
+  #md-heading-connector, #md-quick-open, #md-image-lightbox, #md-diagram-lightbox,
   .heading-anchor, .cb-copy, .img-download-btn, .fn-back { display: none !important; }
   /* The preview prints even when the editor was showing. */
   #md-layout[data-mode] #md-content {

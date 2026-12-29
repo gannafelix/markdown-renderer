@@ -90,7 +90,38 @@
       .sort((a, b) => (b.dir - a.dir) || byName(a.name, b.name));
   }
 
-  const api = { folderOf, isInside, parentOf, rootFor, parseListing, visibleEntries };
+  // Every Markdown file under `root`, nearest folders first. `list(url)` gives a
+  // folder's visible entries, or null when it can't be read. Stops at the limits
+  // (someone may start from a whole drive); `partial` says something was left out.
+  async function findFiles(root, list, { maxFiles = 5000, maxFolders = 3000, atOnce = 8, timeUp = () => false } = {}) {
+    const files = [];
+    let partial = false;
+    let folders = 0;
+    let level = [root];
+    while (level.length) {
+      const results = new Array(level.length);
+      let next = 0;
+      await Promise.all(Array.from({ length: atOnce }, async () => {
+        while (next < level.length) {
+          if (folders >= maxFolders || timeUp()) { partial = true; return; }
+          folders++;
+          const i = next++;
+          results[i] = await list(level[i]);
+          if (!results[i]) partial = true;
+        }
+      }));
+      const deeper = [];
+      for (const entry of results.flatMap(r => r || [])) {
+        if (entry.dir) deeper.push(entry.url);
+        else if (files.length < maxFiles) files.push({ name: entry.name, url: entry.url });
+        else return { files, partial: true };
+      }
+      level = deeper;
+    }
+    return { files, partial };
+  }
+
+  const api = { folderOf, isInside, parentOf, rootFor, parseListing, visibleEntries, findFiles };
   globalThis.MdFolders = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
