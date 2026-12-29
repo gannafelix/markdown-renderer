@@ -1,5 +1,6 @@
 CHROME WEB STORE — "Phương thức bảo vệ quyền riêng tư" (Privacy practices) tab
-Answers to paste. Verified against the source on 2026-07-23.
+Answers to paste. Verified against the source of version 1.1.0 on
+2026-12-28.
 
 
 ──────────────────────────────────────────────────────────────────────
@@ -24,19 +25,26 @@ The extension does not act on any page that is not a Markdown file.
 2. PERMISSION: storage  ("lý do sử dụng quyền storage")
 ──────────────────────────────────────────────────────────────────────
 
-The storage permission is used to remember exactly two display preferences
-that the user sets in the extension popup:
+The storage permission is used for two things, both kept in
+chrome.storage.local on the user's own device:
 
-  • the selected theme (auto, light, or dark)
-  • the reading font size (13–22px)
+1. Display and behaviour settings the user chooses:
+  • theme (auto, light, or dark)
+  • reading font size (13–22px)
+  • page width
+  • Mermaid diagrams, LaTeX math, and live reload, each on or off
 
-These two values are read each time a Markdown document is rendered, so the
-user's chosen appearance persists across documents and browser sessions
-instead of resetting every time.
+2. Drafts of unsaved edits. When the user changes a document in the built-in
+   editor and has not saved it, the extension keeps a copy so the work is not
+   lost if the tab is closed or the browser crashes. A draft contains the
+   edited text, the path of the file it belongs to, and the time it was kept.
+   It is offered back when the user reopens that file, and is deleted once the
+   edits are saved or discarded. At most 20 drafts are kept; older ones are
+   deleted automatically.
 
-Nothing else is written to storage. No document content, file names, file
-paths, browsing history, or personal information is stored, and nothing in
-storage is transmitted off the device.
+Documents that are only read, not edited, are never stored. No browsing
+history or personal profile is kept, and nothing in storage is transmitted off
+the device.
 
 
 ──────────────────────────────────────────────────────────────────────
@@ -50,7 +58,8 @@ text of the page the user has already opened and replace it with the rendered
 document.
 
 The permission is used solely to read and re-render a .md file that the user
-has deliberately opened in a tab. No file is uploaded, copied, indexed, or
+has deliberately opened in a tab, including re-reading that same file when it
+changes on disk (live reload, which can be turned off). No file is uploaded, copied, indexed, or
 transmitted anywhere, and the extension does not read, list, or access any
 file the user has not opened themselves.
 

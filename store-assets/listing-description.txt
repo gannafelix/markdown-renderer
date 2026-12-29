@@ -1,6 +1,6 @@
 Open any Markdown file in your browser and read it the way it was meant to look — formatted, syntax-highlighted, and instantly navigable. No app to install, no website to upload to, no account to create.
 
-Chrome normally shows a .md file as a wall of raw text. Markdown Viewer & Editor turns it into a clean, GitHub-style document the moment the page loads — straight from your hard drive or from the web. When you want to change something, switch to the built-in editor, type, and save it right back to the same file.
+Chrome normally shows a .md file as a wall of raw text. Markdown Viewer & Editor turns it into a clean, GitHub-style document the moment the page loads — straight from your hard drive. When you want to change something, switch to the built-in editor, type, and save it right back to the same file.
 
 Everything happens inside your browser. Nothing is uploaded, nothing is tracked.
 
@@ -65,7 +65,7 @@ There is no account, no cloud, and no telemetry. Your documents are read and ren
 
 It asks for exactly two things:
 
-• Storage — to remember your theme and text size. That is all that is ever saved.
+• Storage — to remember your settings, and to keep a draft of edits you haven't saved yet so a closed tab doesn't lose your work. Drafts stay on your computer and are deleted once you save or discard them.
 • Access to file:// URLs — so it can render Markdown files that live on your own disk.
 
 Manifest V3, no third-party services, no remote code.
@@ -81,7 +81,7 @@ Chrome blocks extensions from local files by default, so to read .md files from 
 2. Find Markdown Viewer & Editor and click "Details"
 3. Turn on "Allow access to file URLs"
 
-Markdown files hosted on the web work immediately, without this step.
+The extension works on files on your own computer. It does not run on Markdown files hosted on websites.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

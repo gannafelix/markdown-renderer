@@ -10,7 +10,7 @@
 
 ## Why this extension?
 
-Most Markdown viewers either require a paid app, force you through a web service, or look like a plain text dump. This extension renders your files **instantly, locally, and beautifully** — straight from your file system or the web. Switch to the editor, make changes, and save them back to disk. Everything runs in the browser; nothing leaves your machine.
+Most Markdown viewers either require a paid app, force you through a web service, or look like a plain text dump. This extension renders your files **instantly, locally, and beautifully** — straight from your file system. Switch to the editor, make changes, and save them back to disk. Everything runs in the browser; nothing leaves your machine.
 
 ---
 
@@ -53,7 +53,7 @@ Most Markdown viewers either require a paid app, force you through a web service
 2. Click **Load Temporary Add-on**
 3. Select `manifest.json` inside the folder
 
-> **File access note:** step 5 (Chrome/Edge) is required to render local `.md` files from your disk. Web-hosted Markdown files work without it.
+> **File access note:** step 5 (Chrome/Edge) is required: the extension renders `.md` files from your disk. It does not run on web-hosted Markdown files.
 
 ---
 
