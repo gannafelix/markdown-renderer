@@ -1,7 +1,7 @@
 # Folder Sidebar: Design and Plan
 
 **Date:** 2026-12-28
-**Status:** Approved 2026-12-28. Step 1 done; steps 2–5 to do.
+**Status:** Approved 2026-12-28. Steps 1–2 done; steps 3–5 to do.
 **Target:** 1.2.0
 
 ## Summary
@@ -78,11 +78,11 @@ The picker is still the likely route for pasting images, which needs writing.
 |---|---|
 | `folder-list.js` (new) | Pure functions: parse the directory page, filter, sort, check that one URL is inside another. Loaded by the worker and by Node tests. |
 | `background.js` | `mv-list-folder` and `mv-folder-up` messages. It is a module worker, so it loads `folder-list.js` with `import`. |
-| `folder-tree.js` (new) | Draws the tree: expand, highlight, keyboard use, messages. |
-| `content.js`, `doc-state.js` | Tab bar; `refreshToc()` replaces only the Contents panel. |
+| `sidebar.js` (new) | The tab bar, then the tree: expand, highlight, keyboard use, messages. |
+| `content.js`, `doc-state.js` | Sidebar markup; `refreshToc()` replaces only the Contents panel. |
 | `content.css` | Tabs and tree, both themes, print, narrow screens. |
 | `settings.js` | `sidebarTab: 'contents' \| 'files'`. |
-| `manifest.json`, `package.ps1` | Version 1.2.0. `package.ps1` picks up `folder-tree.js` from the manifest; `folder-list.js` is listed by hand. |
+| `manifest.json`, `package.ps1` | Version 1.2.0. `package.ps1` picks up `sidebar.js` from the manifest; `folder-list.js` is listed by hand. |
 
 ## Steps
 
@@ -90,7 +90,7 @@ Each step leaves the extension working and can be committed on its own.
 
 1. **Reading folders (done).** `folder-list.js`, worker messages and unit tests,
    including rejected requests (outside the folder, `..`, non-Markdown sender).
-2. **Tabs.** Contents and Files tabs with an empty Files panel. Contents must
+2. **Tabs (done).** Contents and Files tabs with an empty Files panel. Contents must
    behave exactly as now: scroll following, collapsed sections, edit mode.
 3. **Tree.** Files, subfolders, current file, messages, keyboard and screen
    reader support.

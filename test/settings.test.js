@@ -20,6 +20,11 @@ test('invalid values are replaced, valid ones kept', () => {
   assert.equal(s.liveReload, true);
 });
 
+test('sidebar tab accepts only known tabs', () => {
+  assert.equal(normalizeSettings({ sidebarTab: 'files' }).sidebarTab, 'files');
+  assert.equal(normalizeSettings({ sidebarTab: 'toString' }).sidebarTab, 'contents');
+});
+
 test('font size is rounded and clamped', () => {
   assert.equal(normalizeSettings({ fontSize: 5 }).fontSize, 13);
   assert.equal(normalizeSettings({ fontSize: 99 }).fontSize, 22);

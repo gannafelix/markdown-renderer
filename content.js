@@ -128,10 +128,10 @@ function render(src) {
       </div>
 
       <div id="md-layout" data-mode="view">
-        <aside id="md-toc-wrap" hidden>
+        <aside id="md-toc-wrap">
           <button id="btn-toc" title="Collapse sidebar" aria-label="Toggle sidebar">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-          </button>
+          </button>${buildSidebarHTML()}
         </aside>
         <main id="md-content" class="md-body">${html}</main>
 
@@ -146,11 +146,10 @@ function render(src) {
     <svg id="md-heading-connector" aria-hidden="true"><path/></svg>
     <div id="md-toast" role="status" aria-live="polite" aria-atomic="true"></div>`;
 
-  // ── TOC ──────────────────────────────────────────────────────────────────
+  // ── Sidebar ──────────────────────────────────────────────────────────────
   const tocWrap = document.getElementById('md-toc-wrap');
-  const toc = buildTOC(document.getElementById('md-content'));
-  if (toc) { tocWrap.appendChild(toc); tocWrap.removeAttribute('hidden'); }
-  setupScrollSpy();
+  setupSidebar();
+  refreshToc();
 
   // ── Restore scroll position after reload ──────────────────────────────────
   const scrollKey = 'md-scroll:' + location.pathname + location.search;

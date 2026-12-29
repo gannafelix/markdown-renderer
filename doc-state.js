@@ -249,9 +249,9 @@ function attachTaskToggles(container) {
 
 // Called by renderPreview, so the sidebar always matches the rendered headings.
 function refreshToc() {
-  const tocWrap = document.getElementById('md-toc-wrap');
+  const panel = document.getElementById('md-panel-contents');
   const content = document.getElementById('md-content');
-  if (!tocWrap || !content) return;
+  if (!panel || !content) return;
   const old = document.getElementById('md-toc');
   // Sections the reader collapsed stay collapsed across the rebuild.
   const collapsed = new Set();
@@ -267,11 +267,9 @@ function refreshToc() {
       a.closest('li').classList.remove('toc-open');
       a.previousElementSibling.setAttribute('aria-expanded', 'false');
     });
-    tocWrap.appendChild(toc);
-    tocWrap.removeAttribute('hidden');
-  } else {
-    tocWrap.setAttribute('hidden', '');
+    panel.appendChild(toc);
   }
+  updateSidebarTabs();
   setupScrollSpy(); // also detaches the old one when there is no TOC left
 }
 

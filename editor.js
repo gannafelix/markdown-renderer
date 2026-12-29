@@ -19,7 +19,7 @@ function buildTOC(container) {
 
   const nav = document.createElement('nav');
   nav.id = 'md-toc';
-  nav.innerHTML = '<div class="toc-title">Contents</div>';
+  nav.setAttribute('aria-label', 'Contents');
 
   // Build tree from flat heading list
   const minLevel = Math.min(...hs.map(h => +h.tagName[1]));

@@ -11,12 +11,14 @@ const SETTINGS_DEFAULTS = Object.freeze({
   mermaid: true,
   math: true,
   liveReload: true,
+  sidebarTab: 'contents', // 'contents' | 'files'
 });
 
 const FONT_SIZE_MIN = 13;
 const FONT_SIZE_MAX = 22;
 const CONTENT_WIDTHS = Object.freeze({ narrow: '720px', normal: '900px', wide: '1200px', full: 'none' });
 const THEMES = ['auto', 'light', 'dark'];
+const SIDEBAR_TABS = ['contents', 'files'];
 
 // Coerces stored values (which may be missing, stale or hand-edited) into a
 // complete, valid settings object.
@@ -30,6 +32,7 @@ function normalizeSettings(raw) {
     mermaid: r.mermaid !== false,
     math: r.math !== false,
     liveReload: r.liveReload !== false,
+    sidebarTab: SIDEBAR_TABS.includes(r.sidebarTab) ? r.sidebarTab : SETTINGS_DEFAULTS.sidebarTab,
   };
 }
 
