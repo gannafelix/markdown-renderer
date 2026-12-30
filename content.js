@@ -145,6 +145,7 @@ function render(src) {
           <div id="md-fmt-bar">${buildFmtBarHTML()}</div>
           ${buildFindBarHTML()}
           <textarea id="md-editor" spellcheck="true" placeholder="Start writing Markdown…"></textarea>
+          ${buildTableBarHTML()}
         </div>
 
       </div>
@@ -199,6 +200,7 @@ function render(src) {
   const editorEl = document.getElementById('md-editor');
   editorEl.addEventListener('keydown', handleEditorKeydown);
   setupImagePaste(editorEl);
+  setupTableTools(editorEl);
   editorEl.addEventListener('input', () => {
     schedulePreviewUpdate();
     updateWordCount();

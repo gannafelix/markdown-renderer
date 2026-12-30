@@ -415,23 +415,50 @@ function parseList(lines, start) {
 
 // ── Table Parser ─────────────────────────────────────────────────────────────
 
+// The cells of one table row as { text, start, end }: `text` is trimmed, `start`
+// and `end` include the spaces around it. The outer pipes are optional; a pipe
+// written as \| or inside `code` belongs to its cell.
+function splitTableCells(line) {
+  const cells = [];
+  let from = line.match(/^\s*\|?/)[0].length;
+  const add = to => cells.push({ text: line.slice(from, to).trim(), start: from, end: to });
+  for (let i = from; i < line.length; i++) {
+    if (line[i] === '\\') i++;
+    else if (line[i] === '`') {
+      const close = line.indexOf('`', i + 1);
+      if (close > i + 1) i = close;
+    } else if (line[i] === '|') {
+      add(i);
+      from = i + 1;
+    }
+  }
+  if (line.slice(from).trim()) add(line.length);
+  return cells;
+}
+
+// Whether a table starts at line i: a line with a pipe, then |---|---|.
+function isTableStart(lines, i) {
+  return lines[i].includes('|') && i + 1 < lines.length && /^[\s|:+-]+$/.test(lines[i + 1]);
+}
+
 function parseTable(lines) {
   if (lines.length < 2) return `<p>${parseInline(lines.join(' '))}</p>`;
 
-  const splitRow = l => l.split('|').slice(1, -1).map(c => c.trim());
+  const splitRow = l => splitTableCells(l).map(c => c.text.replace(/\\\|/g, '|'));
+  const cell = c => parseInline(c).replace(/\x00IC(\d+)\x00/g, '\x00IP$1\x00');
   const headers = splitRow(lines[0]);
   const aligns = splitRow(lines[1]).map(c =>
     c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : 'left'
   );
 
   const th = headers.map((h, i) =>
-    `<th style="text-align:${aligns[i] || 'left'}">${parseInline(h)}</th>`
+    `<th style="text-align:${aligns[i] || 'left'}">${cell(h)}</th>`
   ).join('');
 
   const tbody = lines.slice(2).map(line => {
     const cells = splitRow(line);
     return '<tr>' + cells.map((c, i) =>
-      `<td style="text-align:${aligns[i] || 'left'}">${parseInline(c)}</td>`
+      `<td style="text-align:${aligns[i] || 'left'}">${cell(c)}</td>`
     ).join('') + '</tr>';
   }).join('');
 
@@ -564,7 +591,7 @@ function parseBlocks(src, idMap = new Map()) {
     }
 
     // Table (current line has | and next line is a separator row)
-    if (trimmed.includes('|') && i + 1 < lines.length && /^[\s|:+-]+$/.test(lines[i + 1])) {
+    if (isTableStart(lines, i)) {
       const tblLines = [];
       while (i < lines.length && lines[i].trim().includes('|')) {
         tblLines.push(lines[i]);
@@ -615,6 +642,7 @@ function parseBlocks(src, idMap = new Map()) {
       if (/^\s*\d+\.\s/.test(l)) break;
       if (/^\s*>/.test(l)) break;
       if (/^([-*_])\1{2,}\s*$/.test(t)) break;
+      if (isTableStart(lines, i) && lines[i + 1].includes('|')) break;
       // Next line is a definition: this line starts a definition list.
       if (paraLines.length && i + 1 < lines.length && DD_LINE.test(lines[i + 1])) break;
       paraLines.push(l);
@@ -810,6 +838,10 @@ function parseMarkdown(src) {
   // 4. Restore inline code
   src = src.replace(/\x00IC(\d+)\x00/g, (_, i) =>
     `<code class="ic">${inlineCodes[+i]}</code>`
+  );
+  // In a table, a pipe in code may be written as \|
+  src = src.replace(/\x00IP(\d+)\x00/g, (_, i) =>
+    `<code class="ic">${inlineCodes[+i].replace(/\\\|/g, '|')}</code>`
   );
 
   // 5. Restore code blocks with highlighting
@@ -1054,7 +1086,7 @@ function getDocTitle(src, fallback) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     esc, slugify, highlight, parseEmojis, parseMath,
-    parseInline, parseList, parseTable, parseBlocks,
+    parseInline, parseList, parseTable, splitTableCells, parseBlocks,
     parseMarkdown, getDocTitle, sanitizeHtml, isSafeUrl, userId,
     extractFrontMatter, extractFootnotes, toggleTaskInSource, codeBlockHtml, wordStats,
   };

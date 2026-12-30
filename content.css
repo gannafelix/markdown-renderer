@@ -1441,6 +1441,22 @@ html, body { height: 100%; overflow: hidden; }
 .fmt-btn:hover { background: var(--btn-hover); border-color: var(--btn-border); }
 .fmt-btn:active { background: var(--bg-code); }
 .fmt-btn b { font-weight: 700; font-size: 13px; }
+.fmt-btn:disabled { opacity: 0.35; background: none; border-color: transparent; cursor: default; }
+.fmt-btn[aria-pressed="true"] { color: var(--link); border-color: var(--link); }
+
+/* Shown below the editor while the caret is in a table (table-edit.js) */
+#md-table-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px 10px;
+  background: var(--bar-bg);
+  border-top: 1px solid var(--bar-border);
+  flex-shrink: 0;
+}
+#md-table-bar[hidden] { display: none; }
+.tb-name { margin: 0 4px; color: var(--text-muted); font-size: 12px; }
 .fmt-btn i { font-style: italic; font-size: 13px; }
 .fmt-btn s { font-size: 13px; }
 

@@ -94,6 +94,7 @@ The Mermaid badge in the toolbar confirms diagram support is active. Theme updat
 | `Ctrl+K` | Insert link |
 | `Ctrl+E` | Inline code |
 | `Ctrl+S` | Save file |
+| `Tab` / `Shift+Tab` | Next / previous cell in a table; otherwise indent |
 | `Ctrl+F` | Search in the document |
 | `Ctrl+Shift+O` | Go to another file by name |
 | `Ctrl+Shift+F` | Search in all files of the folder |
@@ -110,6 +111,7 @@ markdown-viewer/
 ├── parser.js           # Markdown parser, sanitizer, highlighter
 ├── editor.js           # Table of contents, modes, editor, scroll sync
 ├── find-replace.js     # Find & replace in the editor
+├── table-edit.js       # Table tools in the editor
 ├── doc-state.js        # Unsaved edits, drafts, live reload
 ├── sidebar.js          # Contents and Files tabs
 ├── quick-open.js       # Go to file by name

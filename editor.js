@@ -583,10 +583,8 @@ function applyFormat(type) {
       break;
     }
     case 'table': {
-      const ins = '\n| Header 1 | Header 2 | Header 3 |\n| :--- | :--- | :--- |\n| Cell | Cell | Cell |\n';
-      newVal = val.slice(0, ss) + ins + val.slice(se);
-      newSS = newSE = ss + ins.length;
-      break;
+      insertTable(ta);
+      return;
     }
     default: return;
   }
@@ -611,9 +609,10 @@ function handleEditorKeydown(e) {
     if (e.key.toLowerCase() === 's') { e.preventDefault(); saveFile(); return; }
   }
 
-  // Tab → indent / unindent
+  // Tab → next cell in a table, else indent / unindent
   if (e.key === 'Tab') {
     e.preventDefault();
+    if (tabInTable(ta, e.shiftKey)) return;
     const ss = ta.selectionStart;
     const se = ta.selectionEnd;
     const val = ta.value;
