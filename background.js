@@ -86,7 +86,7 @@ const FIND_TIME = 6000;
 const CHECK_TIME = 2000;
 const CHECK_MAX = 1000;
 
-const FOLDER_MESSAGES = ['mv-list-folder', 'mv-folder-up', 'mv-find-files', 'mv-recent-files', 'mv-last-search', 'mv-check-files'];
+const FOLDER_MESSAGES = ['mv-list-folder', 'mv-folder-up', 'mv-find-files', 'mv-recent-files', 'mv-last-search', 'mv-check-files', 'mv-links-to'];
 
 async function listFolder(url, timeout = LIST_TIMEOUT) {
   const { parseListing, visibleEntries } = globalThis.MdFolders;
@@ -170,6 +170,11 @@ async function handleFolderMessage(msg, sender) {
 
   if (msg.type === 'mv-check-files') return { files: await checkFiles(msg.targets, sender.url, root) };
 
+  if (msg.type === 'mv-links-to') {
+    if (!globalThis.MdFolders.folderOf(msg.url) || !isInside(new URL('.', msg.url).href, root)) return { error: 'not-allowed' };
+    return linksTo(msg.url, sender);
+  }
+
   let folder = root;
   if (msg.type === 'mv-folder-up') {
     folder = parentOf(root);
@@ -219,6 +224,20 @@ async function readForSearch(url) {
   } catch {
     return null; // deleted meanwhile, no access, or too slow
   }
+}
+
+// The addresses of all files that link to `url`, itself included.
+async function linksTo(url, sender) {
+  const found = await findAllFiles(sender);
+  if (found.error) return found;
+  const { findLinksTo, indexFiles } = globalThis.MdNotes;
+  const index = indexFiles(found.files, found.root);
+  const files = [];
+  const end = Date.now() + SEARCH_TIME;
+  const { partial } = await globalThis.MdSearch.searchFiles(found.files,
+    (doc, file) => (findLinksTo(doc.source, file.url, url, index).length ? {} : null), readForSearch,
+    hits => files.push(...hits.map(h => h.url)), { maxFiles: Infinity, stop: () => Date.now() > end });
+  return { files, partial: partial || found.partial };
 }
 
 chrome.runtime.onConnect.addListener(port => {

@@ -33,6 +33,13 @@ function pastedImages(files, text = '') {
 // The document's folder, once chosen. Never stored: every file:// page shares
 // one storage, so any local HTML file could pick the access up from there.
 let _docFolder = null;
+
+// The same, also when it is inside a folder allowed for changing files.
+async function docFolder() {
+  const url = new URL('.', location.href).href;
+  if (!_docFolder && _allowed && inFolder(url, _allowed.url)) _docFolder = await openFolder(url);
+  return _docFolder;
+}
 let _imageQueue = Promise.resolve(); // one at a time, or two could take one name
 
 function setupImagePaste(ta) {
@@ -70,11 +77,11 @@ async function addImages(ta, images) {
     if (!readable) { showToast("This image can't be read"); continue; }
 
     let name;
-    if (_docFolder) {
+    if (await docFolder()) {
       try {
         name = await saveImage(_docFolder, file);
       } catch (e) {
-        _docFolder = null; // access withdrawn, or the folder is gone: ask again next time
+        _docFolder = _allowed = null; // access withdrawn, or the folder is gone: ask again next time
         throw e;
       }
     } else {

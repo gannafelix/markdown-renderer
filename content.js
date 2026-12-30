@@ -102,7 +102,7 @@ function render(src) {
           </button>
         </div>
       </header>
-      <div id="export-menu" role="menu" aria-labelledby="btn-export" hidden>
+      <div id="export-menu" class="pop-menu" role="menu" aria-labelledby="btn-export" hidden>
         <button type="button" role="menuitem" tabindex="-1" data-export="docx">Word document <kbd>Ctrl+Shift+E</kbd></button>
         <button type="button" role="menuitem" tabindex="-1" data-export="html">Web page (HTML)</button>
         <button type="button" role="menuitem" tabindex="-1" data-export="copy">Copy formatted text</button>
@@ -206,6 +206,7 @@ function render(src) {
   setupImagePaste(editorEl);
   setupTableTools(editorEl);
   setupNoteLinks(editorEl);
+  setupManageFiles();
   editorEl.addEventListener('input', () => {
     schedulePreviewUpdate();
     updateWordCount();
@@ -587,7 +588,11 @@ function init() {
 function scrollToStartHash(startHash) {
   const line = startHash.match(LINE_HASH);
   const at = startHash.match(/^mv-at=(\d+)$/); // from the Links tab
-  if (line) goToOpenedMatch(line[1] - 1);
+  if (startHash === 'mv-edit') { // a file that was just created
+    setMode('edit');
+    const ta = document.getElementById('md-editor');
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  } else if (line) goToOpenedMatch(line[1] - 1);
   else if (at) goToLine(at[1] - 1);
   else if (startHash) {
     requestAnimationFrame(() => {
