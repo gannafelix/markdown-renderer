@@ -1827,6 +1827,7 @@ html, body { height: 100%; overflow: hidden; }
   .md-body blockquote, .md-body .md-alert, .md-body .math-block { break-inside: avoid; }
   .md-body h1, .md-body h2, .md-body h3, .md-body h4, .md-body h5, .md-body h6 { break-after: avoid; }
   .md-body .md-frontmatter { display: none; }
+  .md-body img.left-out { display: none !important; }
   .md-body a { color: inherit; text-decoration: underline; }
   .search-highlight, .search-highlight-current { background: none !important; color: inherit !important; }
 }

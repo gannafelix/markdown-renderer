@@ -144,15 +144,19 @@ function attachImageDownloadButtons(container) {
       e.preventDefault();
       e.stopPropagation();
 
-      const src = btn.dataset.src;
+      // The image next to the button, not the button's own data: a document can
+      // contain a button of its own that names another file.
+      const wrap = btn.closest('.img-wrap');
+      const img = wrap && wrap.querySelector('img');
+      if (!img || !img.src) return;
+      const src = img.src;
       const alt = btn.dataset.alt || 'image';
-      const img = btn.closest('.img-wrap').querySelector('img');
-
-      if (!src) return;
+      const outside = outsideImages(wrap).includes(src);
+      if (outside && !window.confirm(`This image is outside the document's folder:\n\n${plainPath(src)}\n\nDownload a copy?`)) return;
 
       try {
         // Try to fetch the image
-        const blob = await fetchImage(src, true); // this very image was clicked
+        const blob = await fetchImage(src, outside);
 
         // Create download link
         const url = URL.createObjectURL(blob);

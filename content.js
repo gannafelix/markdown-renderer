@@ -399,7 +399,11 @@ async function doPrint() {
   _printing = true;
   try {
     if (currentMode === 'edit' || currentMode === 'split') flushPreview();
+    const outside = outsideImages(document.getElementById('md-content'));
+    const leaveOut = confirmOutsideImages(outside) ? [] : outside;
+    const hidden = [...document.querySelectorAll('#md-content img')].filter(img => leaveOut.includes(img.src));
     const restoreTheme = await prepareStaticOutput();
+    hidden.forEach(img => img.classList.add('left-out'));
     // Lazy images below the fold may not have loaded yet.
     const imgs = [...document.querySelectorAll('#md-content img')];
     imgs.forEach(img => { img.loading = 'eager'; });
@@ -408,6 +412,7 @@ async function doPrint() {
       new Promise(r => setTimeout(r, 3000)),
     ]);
     window.print(); // blocks until the print dialog closes
+    hidden.forEach(img => img.classList.remove('left-out'));
     await restoreTheme();
   } finally {
     _printing = false;
@@ -419,12 +424,23 @@ async function doPrint() {
 const EXPORT_MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|mdtext)$/i;
 
 // Someone else's document could show a private picture from this computer, which
-// would then be inside the exported file. So say which ones, and ask.
+// would then be inside the exported file. So name every one, and ask. Long lists
+// are asked about in parts: Chrome cuts off long messages.
 function confirmOutsideImages(images) {
-  if (!images.length) return false;
-  const shown = images.slice(0, 8).map(displayPath);
-  if (images.length > shown.length) shown.push(`…and ${images.length - shown.length} more`);
-  return window.confirm(`This document shows images from outside its folder:\n\n${shown.join('\n')}\n\nInclude them? Cancel leaves them out.`);
+  const PART = 8;
+  for (let i = 0; i < images.length; i += PART) {
+    const part = images.slice(i, i + PART);
+    const which = images.length > PART ? ` (${i + 1}–${i + part.length} of ${images.length})` : '';
+    if (!window.confirm(`This document shows images from outside its folder${which}:\n\n${part.map(plainPath).join('\n')}\n\nInclude them? Cancel leaves them all out.`)) return false;
+  }
+  return images.length > 0;
+}
+
+// A path for a message: file names can hold line breaks, or characters that turn
+// the text around, and be long enough to push the rest out of sight.
+function plainPath(url) {
+  const path = displayPath(url).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '\ufffd');
+  return path.length > 120 ? path.slice(0, 40) + '…' + path.slice(-79) : path;
 }
 
 // Runs `work(container, baseName)`, which returns the message to show, with the
