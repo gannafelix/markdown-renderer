@@ -457,30 +457,70 @@ function updateWordCount() {
 
 // ── Save / Download ──────────────────────────────────────────────────────────
 
+// Chrome lets a page write to a file only after the user picked it. That is asked
+// for once per opened document; the handle is never stored.
+let _saveHandle = null;
+let _saving = false;
+
 async function saveFile() {
-  // currentText(), not the textarea: the editor is empty until first opened.
-  const content = currentText();
-  if (typeof window.showSaveFilePicker === 'function') {
-    try {
-      const handle = await window.showSaveFilePicker({
-        suggestedName: getFilename(),
-        types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown'] } }]
-      });
-      const writable = await handle.createWritable();
-      await writable.write(content);
-      await writable.close();
-      showToast('File saved');
-      afterSave();
-      return;
-    } catch (e) {
-      if (e.name === 'AbortError') return;
+  if (_saving) return;
+  _saving = true;
+  try {
+    if (await saveInPlace()) return;
+    // currentText(), not the textarea: the editor is empty until first opened.
+    const content = currentText();
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: getFilename(),
+          types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md', '.markdown'] } }]
+        });
+        const wasDirty = isDirty();
+        // Chrome doesn't tell where the picked file is. It is the open one when
+        // the open one now has what was written, and hadn't before.
+        const isOpenFile = await writeTo(handle, content) && wasDirty && handle.name === getFilename();
+        if (isOpenFile) _saveHandle = handle;
+        showToast(isOpenFile ? 'Saved — from now on without asking' : 'File saved');
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;
+      }
     }
+    downloadFile(content);
+  } finally {
+    _saving = false;
   }
-  downloadFile(content);
+}
+
+// Saves to the open file without a dialog, when the user has picked it before, or
+// its folder for pasted images. Returns false when a dialog is needed.
+async function saveInPlace() {
+  let handle = _saveHandle;
+  try {
+    if (!handle && _docFolder) handle = await _docFolder.getFileHandle(getFilename());
+    if (!handle) return false;
+    await rereadDisk();
+    if (!isDirty()) { showToast('No changes to save'); return true; }
+    if (_diskConflict && !window.confirm('This file was changed by another program since you opened it. Replace those changes with yours?')) return true;
+    if (await writeTo(handle, currentText())) { showToast('File saved'); return true; }
+  } catch { /* access withdrawn, or the file is gone */ }
+  _saveHandle = null;
+  showToast("Couldn't save to this file. Choose where to save it.");
+  return false;
+}
+
+// Writes the text, and returns whether the open file has it now.
+async function writeTo(handle, content) {
+  _savedText = content;
+  const out = await handle.createWritable();
+  await out.write(forDisk(content));
+  await out.close();
+  await rereadDisk();
+  return diskContent === content;
 }
 
 function downloadFile(content) {
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const blob = new Blob([forDisk(content)], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   Object.assign(document.createElement('a'), { href: url, download: getFilename() }).click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -591,18 +631,14 @@ function applyFormat(type) {
     default: return;
   }
 
-  ta.value = newVal;
-  ta.selectionStart = newSS;
-  ta.selectionEnd = newSE;
-  ta.focus();
-  schedulePreviewUpdate();
-  updateWordCount();
+  editText(ta, newVal, newSS, newSE);
 }
 
 // ── Editor Keyboard Handler ───────────────────────────────────────────────────
 
 function handleEditorKeydown(e) {
   const ta = e.currentTarget;
+  if (e.isComposing) return; // the key belongs to the input method
   if (noteMenuKey(e)) return;
 
   // Ctrl / Cmd shortcuts
@@ -616,28 +652,16 @@ function handleEditorKeydown(e) {
   if (e.key === 'Tab') {
     e.preventDefault();
     if (tabInTable(ta, e.shiftKey)) return;
-    const ss = ta.selectionStart;
-    const se = ta.selectionEnd;
-    const val = ta.value;
-    if (e.shiftKey) {
-      const ls = val.lastIndexOf('\n', ss - 1) + 1;
-      if (val.slice(ls, ls + 2) === '  ') {
-        ta.value = val.slice(0, ls) + val.slice(ls + 2);
-        ta.selectionStart = Math.max(ls, ss - 2);
-        ta.selectionEnd   = Math.max(ls, se - 2);
-      }
-    } else {
-      ta.value = val.slice(0, ss) + '  ' + val.slice(se);
-      ta.selectionStart = ta.selectionEnd = ss + 2;
-    }
-    schedulePreviewUpdate();
+    const { selectionStart: ss, selectionEnd: se, value: val } = ta;
+    if (ss === se && !e.shiftKey) { editText(ta, val.slice(0, ss) + '  ' + val.slice(ss), ss + 2); return; }
+    const changed = indentLines(val, ss, se, e.shiftKey);
+    if (changed) editText(ta, changed.text, changed.start, changed.end);
     return;
   }
 
   // Enter → continue list items automatically
   if (e.key === 'Enter') {
-    const ss = ta.selectionStart;
-    const val = ta.value;
+    const { selectionStart: ss, selectionEnd: se, value: val } = ta;
     const ls = val.lastIndexOf('\n', ss - 1) + 1;
     const line = val.slice(ls, ss);
 
@@ -646,28 +670,24 @@ function handleEditorKeydown(e) {
       e.preventDefault();
       if (!ul[3].trim()) {
         // Empty item → exit list
-        ta.value = val.slice(0, ls) + '\n' + val.slice(ss);
-        ta.selectionStart = ta.selectionEnd = ls + 1;
+        editText(ta, val.slice(0, ls) + '\n' + val.slice(se), ls + 1);
       } else {
         const prefix = `${ul[1]}${ul[2]} `;
-        ta.value = val.slice(0, ss) + '\n' + prefix + val.slice(ss);
-        ta.selectionStart = ta.selectionEnd = ss + 1 + prefix.length;
+        editText(ta, val.slice(0, ss) + '\n' + prefix + val.slice(se), ss + 1 + prefix.length);
       }
-      schedulePreviewUpdate(); return;
+      return;
     }
 
     const ol = line.match(/^(\s*)(\d+)\.\s(.*)$/);
     if (ol) {
       e.preventDefault();
       if (!ol[3].trim()) {
-        ta.value = val.slice(0, ls) + '\n' + val.slice(ss);
-        ta.selectionStart = ta.selectionEnd = ls + 1;
+        editText(ta, val.slice(0, ls) + '\n' + val.slice(se), ls + 1);
       } else {
         const prefix = `${ol[1]}${+ol[2] + 1}. `;
-        ta.value = val.slice(0, ss) + '\n' + prefix + val.slice(ss);
-        ta.selectionStart = ta.selectionEnd = ss + 1 + prefix.length;
+        editText(ta, val.slice(0, ss) + '\n' + prefix + val.slice(se), ss + 1 + prefix.length);
       }
-      schedulePreviewUpdate(); return;
+      return;
     }
   }
 }

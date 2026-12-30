@@ -44,7 +44,7 @@ The same tab you read in is also a Markdown editor. Three modes, one click apart
 • Smart editing — Tab and Shift+Tab indent whole selections, and pressing Enter continues the list you are already in.
 • Paste or drop an image — it is saved in an "images" folder beside your document and linked for you. You choose the folder; Chrome asks for your permission.
 • Live word and character count in the toolbar.
-• Save straight back to the original file on disk. If your browser doesn't support that, it falls back to a normal download.
+• Save straight back to the original file on disk — Chrome asks once per opened file, then Ctrl+S just saves. If your browser doesn't support that, it falls back to a normal download.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

@@ -1,5 +1,5 @@
 CHROME WEB STORE — "Phương thức bảo vệ quyền riêng tư" (Privacy practices) tab
-Answers to paste. Verified against the source of version 1.5.0 on
+Answers to paste. Verified against the source of version 1.5.1 on
 2026-12-29.
 
 
@@ -117,9 +117,11 @@ has not opened. Listed names and matching lines are shown on screen and not
 stored, except for the recent files described under "storage". No file, file name or search is uploaded or
 transmitted anywhere.
 
-Images pasted into the editor are not written with this permission. The user
-picks the folder in Chrome's own dialog and allows changes there, and the
-extension saves only the pasted or dropped images, in a folder named "images".
+Nothing is written with this permission. To save the document, the user picks the
+file in Chrome's own dialog; after that, the Save command writes to it until the
+page is closed. For pasted images, the user picks the document's folder and allows
+changes there; the extension saves the pasted or dropped images in a folder named
+"images", and the open document when the user saves it, and nothing else.
 
 
 ──────────────────────────────────────────────────────────────────────

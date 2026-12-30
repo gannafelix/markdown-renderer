@@ -149,7 +149,9 @@ function frStep(dir, returnFocus) {
 function frInsert(ta, start, end, text) {
   ta.focus({ preventScroll: true });
   ta.setSelectionRange(start, end);
-  const ok = document.execCommand && document.execCommand('insertText', false, text);
+  const ok = document.execCommand && (text || start === end
+    ? document.execCommand('insertText', false, text)
+    : document.execCommand('delete'));
   if (!ok) {
     ta.setRangeText(text, start, end, 'end');
     ta.dispatchEvent(new Event('input', { bubbles: true }));

@@ -120,6 +120,7 @@ markdown-viewer/
 ├── parser.js           # Markdown parser, sanitizer, highlighter
 ├── editor.js           # Table of contents, modes, editor, scroll sync
 ├── find-replace.js     # Find & replace in the editor
+├── edit-text.js        # Undo-safe edits, indenting
 ├── table-edit.js       # Table tools in the editor
 ├── doc-state.js        # Unsaved edits, drafts, live reload
 ├── sidebar.js          # Sidebar tabs

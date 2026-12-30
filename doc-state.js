@@ -24,6 +24,9 @@ let _pollTimer = null;
 let _polling = false;
 let _readFailed = false;
 let _draftTimer = null;
+let _diskConflict = false; // the file changed on disk while there were unsaved edits
+let _savedText = null;     // what this page wrote last
+let _diskCrlf = false;     // the file has Windows line endings
 
 // ── Current text & dirty state ───────────────────────────────────────────────
 
@@ -82,12 +85,17 @@ function normalizeText(t) {
   return t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 }
 
+// The text as it is saved: with the line endings the file already has.
+const forDisk = text => (_diskCrlf ? text.replace(/\r?\n/g, '\r\n') : text);
+
 function readFileFromDisk() {
   return new Promise((resolve, reject) => {
     try {
       chrome.runtime.sendMessage({ type: 'mv-read-file', url: location.href }, res => {
         if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
         if (!res || res.error) return reject(new Error(res ? res.error : 'No response'));
+        const breaks = (res.text.match(/\n/g) || []).length;
+        _diskCrlf = (res.text.match(/\r\n/g) || []).length * 2 > breaks;
         resolve(normalizeText(res.text));
       });
     } catch (e) {
@@ -152,11 +160,15 @@ async function checkDisk(silent) {
     diskContent = disk;
     if (currentText() === disk) {
       clearDraft(); // saved (here or elsewhere) — now clean
+      _diskConflict = false;
+    } else if (disk === _savedText) {
+      _diskConflict = false; // our own save; the user has typed on since
     } else if (!wasDirty) {
       applyExternalContent(disk);
       if (!silent) showToast('Reloaded — file changed on disk');
-    } else if (!silent) {
-      showToast('File changed on disk — your unsaved edits were kept');
+    } else {
+      _diskConflict = true;
+      if (!silent) showToast('File changed on disk — your unsaved edits were kept');
     }
     updateDirtyIndicator();
   } finally {
@@ -174,9 +186,11 @@ function stopLiveReload() {
   _pollTimer = null;
 }
 
-function afterSave() {
-  // The save may or may not have gone to this file; let the disk decide.
-  checkDisk(true).then(updateDirtyIndicator);
+// Reads the file now, after a check that may be under way.
+async function rereadDisk() {
+  while (_polling) await new Promise(r => setTimeout(r, 20));
+  await checkDisk(true);
+  updateDirtyIndicator();
 }
 
 // ── Drafts ───────────────────────────────────────────────────────────────────
