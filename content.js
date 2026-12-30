@@ -297,6 +297,11 @@ function render(src) {
   // Printing from the browser menu: at least show the latest edits.
   window.addEventListener('beforeprint', () => {
     if (currentMode === 'edit' || currentMode === 'split') flushPreview();
+    hideLocalLinks(document.getElementById('md-content'));
+  });
+  window.addEventListener('afterprint', () => {
+    showLocalLinks();
+    linkNotes(document.getElementById('md-content')); // those drawn just before printing
   });
 
   // Intercept hash-link clicks — Chrome blocks file:// → file://# navigation.

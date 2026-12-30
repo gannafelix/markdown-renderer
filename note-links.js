@@ -37,7 +37,9 @@ const folderName = path => path.split('/').filter(Boolean).pop() || path;
 // Returns a function that sets one link, and returns false if its file is missing.
 const pointLink = notes => link => {
   if (notes.error) return true; // keep the guess
-  link.dataset.asWritten ||= link.getAttribute('href'); // what exports use
+  if (_linksHidden) return true;
+  // What exports use. Kept from the first time, even when empty.
+  if (link.dataset.asWritten === undefined) link.dataset.asWritten = link.getAttribute('href') || '';
   const found = MdNotes.resolveNote(link.dataset.note, notes.index, location.href);
   if (!found && notes.partial) return true;
   link.classList.toggle('note-missing', !found);
@@ -53,6 +55,29 @@ const pointLink = notes => link => {
     : MdNotes.relativeUrl(found.file.url, location.href) + (slug ? '#' + encodeURIComponent(slug) : ''));
   return true;
 };
+
+// A PDF holds the full address of every link, which for a file on this computer
+// shows where it is. So printing leaves those out, and whether notes were found.
+let _linksHidden = null; // what to put back
+
+function hideLocalLinks(container) {
+  showLocalLinks();
+  _linksHidden = [...container.querySelectorAll('a')]
+    .filter(a => a.dataset.note !== undefined || (a.protocol === 'file:' && !a.getAttribute('href').startsWith('#')))
+    .map(a => ({ a, href: a.getAttribute('href'), missing: a.classList.contains('note-missing') }));
+  for (const { a } of _linksHidden) {
+    a.removeAttribute('href');
+    a.classList.remove('note-missing');
+  }
+}
+
+function showLocalLinks() {
+  for (const { a, href, missing } of _linksHidden || []) {
+    if (href !== null) a.setAttribute('href', href);
+    a.classList.toggle('note-missing', missing);
+  }
+  _linksHidden = null;
+}
 
 // ── Suggestions in the editor ────────────────────────────────────────────────
 

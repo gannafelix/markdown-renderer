@@ -31,7 +31,8 @@ function copyDocument(container, title) {
   // Someone else's document could name notes to learn where they are on this
   // computer, or whether they exist. So leave out what was found.
   main.querySelectorAll('a[data-as-written]').forEach(el => {
-    el.setAttribute('href', el.dataset.asWritten);
+    if (el.dataset.asWritten) el.setAttribute('href', el.dataset.asWritten);
+    else el.removeAttribute('href');
     el.removeAttribute('title');
     el.classList.remove('note-missing');
   });
