@@ -65,6 +65,14 @@ test('findLinksTo finds every kind of link, but not in code', () => {
   assert.deepEqual(at('[a](https://x.com/Plan.md) [b](Plan) [[Plan]](u)', 'Plan.md'), []);
 });
 
+test('findLinksTo reads hostile text in little time', () => {
+  const start = Date.now();
+  for (const s of ['[](', '[](a ', '[[a', '[a](<', '[a]: ']) findLinksTo(s.repeat(100000), url('Home.md'), url('Plan.md'), index);
+  findLinksTo('`'.repeat(200000) + '\nx', url('Home.md'), url('Plan.md'), index);
+  findLinksTo('```\nx\n'.repeat(50000), url('Home.md'), url('Plan.md'), index);
+  assert.ok(Date.now() - start < 3000, `${Date.now() - start} ms`);
+});
+
 const link = src => parseMarkdown(src).replace(/^<p>|<\/p>$/g, '');
 
 test('renders note links', () => {

@@ -1,6 +1,6 @@
 CHROME WEB STORE — "Phương thức bảo vệ quyền riêng tư" (Privacy practices) tab
-Answers to paste. Verified against the source of version 1.3.0 on
-2026-12-28.
+Answers to paste. Verified against the source of version 1.4.0 on
+2026-12-29.
 
 
 ──────────────────────────────────────────────────────────────────────
@@ -17,9 +17,10 @@ with a rendered version of the same document. Every feature serves that single
 purpose. Most work on the document open in the tab: syntax highlighting, table
 of contents, in-document search, Mermaid diagrams, LaTeX math, light/dark
 theming, the built-in editor (including saving images pasted into the document),
-and exporting it to .docx, HTML, formatted text or print. The Files tab and
-quick open list the Markdown files around that document, so the user can open
-another one.
+and exporting it to .docx, HTML, formatted text or print. The others help the
+user get from that document to the Markdown files around it: the Files tab, quick
+open, search in files, links between files by name, and the Links tab, which
+shows the files that link to the open one.
 
 The extension does not act on any page that is not a Markdown file.
 
@@ -28,8 +29,8 @@ The extension does not act on any page that is not a Markdown file.
 2. PERMISSION: storage  ("lý do sử dụng quyền storage")
 ──────────────────────────────────────────────────────────────────────
 
-The storage permission is used for four things, all kept on the user's own
-device. The first two are in chrome.storage.local, the last two are in
+The storage permission is used for five things, all kept on the user's own
+device. The first two are in chrome.storage.local, the last three are in
 chrome.storage.session:
 
 1. Display and behaviour settings the user chooses:
@@ -37,7 +38,7 @@ chrome.storage.session:
   • reading font size (13–22px)
   • page width
   • Mermaid diagrams, LaTeX math, and live reload, each on or off
-  • which sidebar tab is open (Contents or Files)
+  • which sidebar tab is open (Contents, Files or Links)
 
 2. Drafts of unsaved edits. When the user changes a document in the built-in
    editor and has not saved it, the extension keeps a copy so the work is not
@@ -55,8 +56,13 @@ chrome.storage.session:
    Only their addresses are kept, in memory only, and they are gone when the
    browser is closed. Files opened in incognito windows are not included.
 
+5. The text last searched for with "Search in files", so the file a result opens
+   can highlight it and the next search can start with it. Only the latest one is
+   kept, in memory only, and it is gone when the browser is closed. Searches in
+   incognito windows are not kept.
+
 Documents that are only read, not edited, are never stored. Apart from
-the short list in point 4, no history is kept, and no personal profile. Nothing
+points 4 and 5, no history is kept, and no personal profile. Nothing
 in storage is transmitted off the device.
 
 
@@ -70,7 +76,7 @@ file:///* access is the only way the content script can read the raw Markdown
 text of the page the user has already opened and replace it with the rendered
 document.
 
-The permission is used for three things:
+The permission is used for four things:
 
 1. To read and re-render a .md file that the user has deliberately opened in a
    tab, including re-reading that same file when it changes on disk (live
@@ -80,20 +86,28 @@ The permission is used for three things:
    another file. This happens in the sidebar's Files tab and in quick open. The
    list starts in the folder of the open document. Subfolders are read only
    when the user expands them or opens a file inside them, and folders above it
-   only when the user clicks the Up button. Folders are read only while the
-   Files tab is showing: when the user selects it, when a page opens with it
+   only when the user clicks the Up button. For this list, folders are read only
+   while the Files tab is showing: when the user selects it, when a page opens with it
    already selected, or when the document is too short to have a table of
-   contents, in which case Files is the only tab. Quick open looks through all
-   subfolders of the same starting folder, only when the user opens it.
+   contents, in which case Files is shown instead. Quick open looks through all
+   subfolders of the same starting folder, only when the user opens it. The same
+   list of names is read when the open document contains a link to a file by name,
+   [[Name]], or the user types one, to find the file that is meant.
 
-3. To read the images shown in the open document, when the user exports it,
+3. To search the Markdown files in that same starting folder and its subfolders.
+   Their contents are read in two cases only: when the user opens the "Search
+   in files" dialog and there is text to find, to show the lines that match, and while the sidebar's Links
+   tab is showing, to list the files that link to the open document. The text is
+   held in memory only for that search and is never stored.
+
+4. To read the images shown in the open document, when the user exports it,
    copies it as formatted text, or downloads one of its images. They become part
    of the file or copy the user asked for. If an exported document shows images
    from outside its own folder, the user sees which ones and is asked first.
 
-Apart from those images, the extension never reads the contents of a file the
-user has not opened. Listed names are shown on screen and not stored, except for
-the recent files described under "storage". No file or file name is uploaded or
+In all other cases, the extension does not read the contents of a file the user
+has not opened. Listed names and matching lines are shown on screen and not
+stored, except for the recent files described under "storage". No file, file name or search is uploaded or
 transmitted anywhere.
 
 Images pasted into the editor are not written with this permission. The user

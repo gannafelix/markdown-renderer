@@ -37,12 +37,12 @@ const folderName = path => path.split('/').filter(Boolean).pop() || path;
 // Returns a function that sets one link, and returns false if its file is missing.
 const pointLink = notes => link => {
   if (notes.error) return true; // keep the guess
+  link.dataset.asWritten ||= link.getAttribute('href'); // what exports use
   const found = MdNotes.resolveNote(link.dataset.note, notes.index, location.href);
   if (!found && notes.partial) return true;
   link.classList.toggle('note-missing', !found);
   if (!found) {
     link.removeAttribute('href');
-    // Only the folder's name: an exported page keeps this text.
     link.title = `No Markdown file named "${link.dataset.note}" in ${folderName(displayPath(notes.root))} or its subfolders`;
     return false;
   }

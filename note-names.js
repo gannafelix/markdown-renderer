@@ -102,9 +102,16 @@
 
   const blank = s => s.replace(/[^\n]/g, ' ');
   // The source with its code made blank, every position unchanged.
-  const withoutCode = source => source
-    .replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\1[ \t\r]*$|$(?![\s\S]))/gm, blank)
-    .replace(/`[^`\n]+`/g, blank);
+  function withoutCode(source) {
+    let fence = null;
+    return source.split('\n').map(line => {
+      const mark = line.match(/^(?:`{3,}|~{3,})/);
+      if (!fence && !mark) return line;
+      if (!fence) fence = mark[0];
+      else if (line.trim() === fence) fence = null;
+      return blank(line);
+    }).join('\n').replace(/`[^`\n]+`/g, blank);
+  }
 
   // Where `source`, the file at `from`, links to the file `target`: note links,
   // Markdown links and link definitions, as { start, end } in order.
@@ -116,7 +123,9 @@
       const r = resolveNote(m[1].split('|')[0].replace(/\\$/, ''), index, from);
       if (r && fileKey(r.file.url) === key) found.push({ start: m.index, end: m.index + m[0].length });
     }
-    const links = /\[[^[\]\n]*\]\(\s*(?:<([^>\n]+)>|([^)\s]+))[^)\n]*\)|^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<([^>\n]+)>|(\S+))/gm;
+    // No part can run past a "[", where the next link may begin, so a line full of
+    // unfinished links is still read only once.
+    const links = /\[[^[\]\n]*\]\([ \t]*(?:<([^>[\n]+)>|([^)[\s]+))(?:[ \t][^)[\n]*)?\)|^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<([^>\n]+)>|(\S+))/gm;
     for (const m of text.matchAll(links)) {
       const href = m[1] || m[2] || m[3] || m[4];
       if (!/\.\w+/.test(href)) continue;

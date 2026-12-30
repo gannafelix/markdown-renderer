@@ -181,11 +181,11 @@ SHOTS = [
           "document. Both engines are bundled — nothing is fetched from a CDN.",
     ),
     dict(
-        out="shot-4", img="raw/files-light.png", light=True,
+        out="shot-4", img="raw/search-light.png", light=True,
         url="file:///C:/docs/webhook-guide.md",
-        h1="Browse the whole folder",
-        p="The Files tab lists the Markdown files and folders around the one you opened. "
-          "Click to switch — the tree stays where you left it.",
+        h1="Search and browse the whole folder",
+        p="Find a phrase in every Markdown file with Ctrl+Shift+F and jump straight to it — "
+          "or switch files in the sidebar.",
     ),
     dict(
         out="shot-5", img="raw/theme-dark.png", light=False, popup="raw/popup-dark.png",

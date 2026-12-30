@@ -1,7 +1,7 @@
 # Table Editing: Design
 
 **Date:** 2026-12-29
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.4.0
 
 Tools for tables in the editor (Edit and Split).

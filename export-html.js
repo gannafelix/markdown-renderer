@@ -28,6 +28,13 @@ function copyDocument(container, title) {
   main.querySelectorAll('script, .cb-copy, .img-download-btn, .heading-anchor, .md-frontmatter').forEach(el => el.remove());
   main.querySelectorAll('mark.search-highlight').forEach(el => el.replaceWith(...el.childNodes));
   main.querySelectorAll('[data-zoomable]').forEach(el => ['tabindex', 'role', 'aria-label'].forEach(a => el.removeAttribute(a)));
+  // Someone else's document could name notes to learn where they are on this
+  // computer, or whether they exist. So leave out what was found.
+  main.querySelectorAll('a[data-as-written]').forEach(el => {
+    el.setAttribute('href', el.dataset.asWritten);
+    el.removeAttribute('title');
+    el.classList.remove('note-missing');
+  });
   main.querySelectorAll('*').forEach(el => {
     if (el.closest('svg')) return; // diagrams refer to their own ids
     Object.keys(el.dataset).forEach(key => delete el.dataset[key]);

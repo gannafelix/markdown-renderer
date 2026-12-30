@@ -11,16 +11,23 @@ const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const BUILD = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(BUILD, '../..');
 const RAW = path.join(BUILD, 'raw');
-const EXTRA = ['README.md', 'changelog.md', 'guides/getting-started.md', 'guides/refunds.md',
-  'guides/testing.md', 'runbooks/failover.md', 'runbooks/on-call.md'];
+const EXTRA = {
+  'README.md': 'Start with the [[webhook-guide]] and the [[payments-api]].',
+  'changelog.md': '- Each environment now has its own **signing secret**.',
+  'guides/getting-started.md': 'Copy the signing secret from the dashboard and keep it out of your code.',
+  'guides/refunds.md': 'Refunds are sent as events.',
+  'guides/testing.md': 'The test environment uses a fixed signing secret, `whsec_test`.',
+  'runbooks/failover.md': 'Switch the region first.',
+  'runbooks/on-call.md': 'If a signing secret leaks, rotate it at once.\n\nOld and new signing secrets both work for 24 hours.',
+};
 
 fs.mkdirSync(RAW, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'mv-shots-'));
 const docs = path.join(tmp, 'docs');
 fs.cpSync(path.join(BUILD, 'docs'), docs, { recursive: true });
-for (const f of EXTRA) {
+for (const [f, text] of Object.entries(EXTRA)) {
   fs.mkdirSync(path.dirname(path.join(docs, f)), { recursive: true });
-  fs.writeFileSync(path.join(docs, f), '# ' + path.basename(f, '.md') + '\n');
+  fs.writeFileSync(path.join(docs, f), '# ' + path.basename(f, '.md') + '\n\n' + text + '\n');
 }
 
 const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-pipe',
@@ -129,7 +136,10 @@ try {
   await waitFor(`!!document.querySelector('#md-files button')`);
   await run(`[...document.querySelectorAll('#md-files button')].find(b => b.textContent === 'guides').click()`);
   await waitFor(`!!document.querySelector('#md-files ul ul a')`);
-  await save('files-light.png');
+  await run(`openFileSearch()`);
+  await page('Input.insertText', { text: 'signing secret' });
+  await waitFor(`/ in \\d+ files/.test(document.querySelector('#md-file-search .qo-status').textContent)`);
+  await save('search-light.png');
 
   // The popup, opened as a page: say the current tab is a Markdown file.
   await theme('dark');

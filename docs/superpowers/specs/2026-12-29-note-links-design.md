@@ -1,7 +1,7 @@
 # Note Links: Design
 
 **Date:** 2026-12-29
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.4.0
 
 ## Behaviour
@@ -26,8 +26,9 @@
 
 The parser can't know the files, so it points a link at the document's own folder.
 Once the page is up, the worker lists the files (names only) and the links are
-corrected. This happens only for documents that have note links. Links are written
-relative, so exported pages don't contain the full path.
+corrected. This happens only for documents that have note links. Exports leave
+out what was found, since a document from someone else could use note links to
+learn where files are; the links there are as the parser wrote them.
 
 The Links tab reads the files like Search in files does, with the same limits, and
 only while that tab is showing. The chosen tab is remembered, so with Links chosen

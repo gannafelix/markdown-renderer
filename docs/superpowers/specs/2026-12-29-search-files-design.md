@@ -1,7 +1,7 @@
 # Search in Files: Design
 
 **Date:** 2026-12-29
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.4.0
 
 Ctrl+Shift+F, or the search button in the Files tab, opens a "Search in files"
