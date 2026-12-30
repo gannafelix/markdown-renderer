@@ -1,6 +1,7 @@
-/* global chrome, viewerSettings, saveSetting, openFileSearch, openQuickOpen */
-// Sidebar tabs: Contents (the table of contents, built by editor.js) and Files
-// (the folder around the open document).
+/* global chrome, viewerSettings, saveSetting, loadBacklinks, openFileSearch, openQuickOpen */
+// Sidebar tabs: Contents (the table of contents, built by editor.js), Files (the
+// folder around the open document), and Links (files that link to it; see
+// note-links.js).
 'use strict';
 
 // The tab the reader chose. Contents is not offered for documents too short to
@@ -12,10 +13,10 @@ function buildSidebarHTML() {
     `<button type="button" role="tab" class="side-tab" id="md-tab-${key}" data-tab="${key}" aria-controls="md-panel-${key}">${label}</button>`;
   const icon = d => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   return `
-          <div id="md-side-tabs" role="tablist" aria-label="Sidebar">${tab('contents', 'Contents')}${tab('files', 'Files')}</div>
+          <div id="md-side-tabs" role="tablist" aria-label="Sidebar">${tab('contents', 'Contents')}${tab('files', 'Files')}${tab('links', 'Links')}</div>
           <div id="md-panel-contents" class="side-panel" role="tabpanel" aria-labelledby="md-tab-contents"></div>
           <div id="md-panel-files" class="side-panel" role="tabpanel" aria-labelledby="md-tab-files" hidden>
-            <div id="md-files-bar">
+            <div id="md-files-bar" class="side-bar">
               <span id="md-files-root"></span>
               <button type="button" id="btn-files-find" title="Go to file — Ctrl+Shift+O" aria-label="Go to file">${icon('<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9z"/><path d="M13 3v7h7"/>')}</button>
               <button type="button" id="btn-files-search" title="Search in files — Ctrl+Shift+F" aria-label="Search in files">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</button>
@@ -24,6 +25,13 @@ function buildSidebarHTML() {
             </div>
             <p id="md-files-status" class="side-empty" role="status"></p>
             <nav id="md-files" aria-label="Files"></nav>
+          </div>
+          <div id="md-panel-links" class="side-panel" role="tabpanel" aria-labelledby="md-tab-links" hidden>
+            <div class="side-bar">
+              <p id="md-links-status" role="status"></p>
+              <button type="button" id="btn-links-refresh" title="Refresh links" aria-label="Refresh links">${icon('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>')}</button>
+            </div>
+            <ul id="md-links" aria-label="Files that link here"></ul>
           </div>`;
 }
 
@@ -61,7 +69,7 @@ function chooseSidebarTab(key) {
 // editing can add the first headings or remove the last ones.
 function updateSidebarTabs() {
   const hasContents = !!document.getElementById('md-toc');
-  const shown = hasContents ? _sidebarTab : 'files';
+  const shown = _sidebarTab === 'contents' && !hasContents ? 'files' : _sidebarTab;
   document.querySelectorAll('#md-side-tabs .side-tab').forEach(tab => {
     const key = tab.dataset.tab;
     const on = key === shown;
@@ -73,6 +81,7 @@ function updateSidebarTabs() {
     panel.hidden = !on;
     // Only on opening: this also runs on every preview update.
     if (key === 'files' && opening) loadFileTree();
+    if (key === 'links' && opening) loadBacklinks();
   });
 }
 
@@ -87,13 +96,7 @@ let _treeRoot = null;             // starting folder of the tree on screen
 let _treeLoad = 0;                // number of the latest load; older ones are dropped
 const _openFolders = new Set();   // fileKey() of every expanded folder
 
-// The same file can be written as different URLs: other escapes, and on Windows
-// other letter case.
-function fileKey(url) {
-  let path = new URL(url).pathname;
-  try { path = decodeURIComponent(path); } catch { /* name isn't UTF-8 */ }
-  return /^\/[a-z]:/i.test(path) ? path.toLowerCase() : path;
-}
+const { fileKey } = globalThis.MdNotes;
 
 // A folder or file as people write it: "C:/docs/", "//server/share/".
 function displayPath(url) {

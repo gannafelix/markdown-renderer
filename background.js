@@ -2,6 +2,7 @@
 // its folder for the Files sidebar, and searching in the files there.
 import './folder-list.js';
 import './search-text.js';
+import './note-names.js';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.get('theme', data => {
@@ -155,6 +156,8 @@ chrome.tabs.onRemoved.addListener(tabId => { chrome.storage.session.remove(rootK
 // only while the dialog is open, so typing on is quick. The last text searched
 // for is kept in memory (not from incognito windows): the page a result opens
 // needs it, and the dialog starts with it.
+// The Links tab sends { id, links: true } instead, for the files that link to its
+// page, and closes the port when it has them.
 
 const LAST_SEARCH_KEY = 'lastSearch';
 const SEARCH_TIME = 20000;
@@ -167,7 +170,7 @@ async function readForSearch(url) {
     const blob = await (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(READ_TIME) })).blob();
     if (blob.size > SEARCH_FILE_MAX) return null;
     const source = await blob.text();
-    return { source, simple: globalThis.MdSearch.simplify(source) };
+    return { source };
   } catch {
     return null; // deleted meanwhile, no access, or too slow
   }
@@ -177,7 +180,8 @@ chrome.runtime.onConnect.addListener(port => {
   if (port.name !== 'mv-search') return;
   const { sender } = port;
   if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) { port.disconnect(); return; }
-  const { searchFiles, simplifyQuery } = globalThis.MdSearch;
+  const { linesOf, searchFiles, searchText, simplify, simplifyQuery } = globalThis.MdSearch;
+  const { fileKey, findLinksTo, indexFiles } = globalThis.MdNotes;
   let latest = null;      // id of the search to answer; older ones stop
   let listing = null;
   const kept = new Map();
@@ -193,24 +197,39 @@ chrome.runtime.onConnect.addListener(port => {
     return doc;
   }
 
-  async function search(id, query) {
-    const post = msg => { if (id === latest) port.postMessage({ id, ...msg }); };
+  async function searchFor(id, query) {
     if (!sender.tab.incognito) await chrome.storage.session.set({ [LAST_SEARCH_KEY]: query });
+    const wanted = simplifyQuery(query);
+    await search(id, { query }, () => doc => searchText(doc.source, doc.simple ||= simplify(doc.source), wanted));
+  }
+
+  function searchLinks(id) {
+    const page = sender.url.split(/[?#]/)[0];
+    return search(id, {}, ({ files, root }) => {
+      const index = indexFiles(files, root);
+      return (doc, file) => (fileKey(file.url) === fileKey(page) ? null : linesOf(doc.source, findLinksTo(doc.source, file.url, page, index), 3));
+    });
+  }
+
+  // `matcher(found files)` gives the function that searches one file; `extra` goes
+  // with every batch.
+  async function search(id, extra, matcher) {
+    const post = msg => { if (id === latest) port.postMessage({ id, ...msg }); };
     listing ||= findAllFiles(sender);
     const found = await listing;
     if (found.error) { post({ error: found.error }); return; }
     post({ root: found.root });
     const end = Date.now() + SEARCH_TIME;
-    const result = await searchFiles(found.files, simplifyQuery(query), read,
-      hits => post({ hits, query }), { stop: () => id !== latest || Date.now() > end });
+    const result = await searchFiles(found.files, matcher(found), read,
+      hits => post({ hits, ...extra }), { stop: () => id !== latest || Date.now() > end });
     post({ done: true, more: result.more, partial: result.partial || found.partial });
   }
 
   port.onDisconnect.addListener(() => { latest = null; });
-  port.onMessage.addListener(({ id, query }) => {
+  port.onMessage.addListener(({ id, query, links }) => {
     latest = id;
-    if (typeof query !== 'string' || !query) return;
-    search(id, query.slice(0, 500)).catch(() => {
+    if (links !== true && (typeof query !== 'string' || !query)) return;
+    (links === true ? searchLinks(id) : searchFor(id, query.slice(0, 500))).catch(() => {
       if (id === latest) port.postMessage({ id, error: 'failed' });
     });
   });

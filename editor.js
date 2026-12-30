@@ -250,6 +250,7 @@ function decoratePreview(container) {
   attachHeadingAnchors(container);
   attachTaskToggles(container);
   makeZoomablesFocusable(container);
+  linkNotes(container);
 }
 
 // Mermaid turned off in settings: show each diagram's source as a code block
@@ -601,6 +602,7 @@ function applyFormat(type) {
 
 function handleEditorKeydown(e) {
   const ta = e.currentTarget;
+  if (noteMenuKey(e)) return;
 
   // Ctrl / Cmd shortcuts
   if (e.ctrlKey || e.metaKey) {
@@ -759,11 +761,8 @@ function findHeadingLineIndex(lines, id) {
   return h ? h.line : -1;
 }
 
-// Source headings with their pixel offset inside the editor. Long lines
-// soft-wrap, so offsets are measured in a hidden copy of the text rather than
-// computed from line numbers. The editor must be visible.
-function editorHeadingTops(editor) {
-  const lines = editor.value.split('\n');
+// An empty, invisible box that wraps text exactly like the editor does.
+function editorMirror(editor) {
   const cs = getComputedStyle(editor);
   const mirror = document.createElement('div');
   for (const prop of ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'tabSize', 'padding']) {
@@ -773,6 +772,15 @@ function editorHeadingTops(editor) {
     position: 'absolute', top: '0', left: '0', visibility: 'hidden', boxSizing: 'border-box',
     width: editor.clientWidth + 'px', whiteSpace: 'pre-wrap', overflowWrap: 'break-word',
   });
+  return mirror;
+}
+
+// Source headings with their pixel offset inside the editor. Long lines
+// soft-wrap, so offsets are measured in a hidden copy of the text rather than
+// computed from line numbers. The editor must be visible.
+function editorHeadingTops(editor) {
+  const lines = editor.value.split('\n');
+  const mirror = editorMirror(editor);
   let from = 0;
   const marks = sourceHeadings(lines).map(({ id, line }) => {
     if (line > from) mirror.append(lines.slice(from, line).join('\n') + '\n');

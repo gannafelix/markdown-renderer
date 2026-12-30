@@ -87,13 +87,16 @@
   // Searches one file. Returns null, or { total, lines }: how many lines match,
   // and the first few as { line, text, marks }, with `line` counted from 0 and
   // `marks` the [start, end] ranges to highlight in `text`.
-  function searchText(source, simple, query, maxLines = 5) {
+  const searchText = (source, simple, query, maxLines) => linesOf(source, findIn(simple, query, source), maxLines);
+
+  // The same for places found some other way, { start, end } in order.
+  function linesOf(source, found, maxLines = 5) {
     const lines = [];
     let total = 0;
     let line = 0;
     let from = 0;         // start of the current line
     let last = null;      // { from, to, hit } of the last matching line
-    for (const m of findIn(simple, query, source)) {
+    for (const m of found) {
       if (last && m.end <= last.to) { // same line again
         if (last.hit) last.hit.marks.push([m.start, m.end]);
         continue;
@@ -161,11 +164,11 @@
     return best;
   }
 
-  // Searches `files` ({ name, url }) in order. `read(url)` gives
-  // { source, simple }, or null when a file can't be read. `onHits` gets the
+  // Searches `files` ({ name, url }) in order. `read(url)` gives a file, or null
+  // when it can't be read; `match(doc, file)` what linesOf() does. `onHits` gets the
   // matching files of each batch. Returns { partial, more }: some files were not
   // searched; there are more matching files than `maxFiles`.
-  async function searchFiles(files, query, read, onHits, { maxFiles = 100, atOnce = 16, stop = () => false } = {}) {
+  async function searchFiles(files, match, read, onHits, { maxFiles = 100, atOnce = 16, stop = () => false } = {}) {
     let partial = false;
     let count = 0;
     for (let i = 0; i < files.length; i += atOnce) {
@@ -174,7 +177,7 @@
       await Promise.all(files.slice(i, i + atOnce).map(async (file, n) => {
         const doc = await read(file.url);
         if (!doc) { partial = true; return; }
-        const hit = searchText(doc.source, doc.simple, query);
+        const hit = match(doc, file);
         if (hit) hits[n] = { name: file.name, url: file.url, ...hit };
       }));
       if (stop()) return { partial: true, more: false };
@@ -187,7 +190,7 @@
     return { partial, more: false };
   }
 
-  const api = { foldText, isWordChar, simplify, simplifyQuery, findIn, searchText, closestMatch, searchFiles };
+  const api = { foldText, isWordChar, simplify, simplifyQuery, findIn, linesOf, searchText, closestMatch, searchFiles };
   globalThis.MdSearch = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

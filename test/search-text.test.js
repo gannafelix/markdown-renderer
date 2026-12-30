@@ -74,17 +74,19 @@ const read = async url => {
   return docs[url] === null ? null : { source: docs[url], simple: simplify(docs[url]) };
 };
 
+const cat = doc => searchText(doc.source, doc.simple, 'cat');
+
 test('searchFiles keeps the order and says what it left out', async () => {
   const got = [];
-  const r = await searchFiles(files, 'cat', read, hits => got.push(...hits.map(h => h.name)));
+  const r = await searchFiles(files, cat, read, hits => got.push(...hits.map(h => h.name)));
   assert.deepEqual([got, r], [['a', 'd', 'e'], { partial: true, more: false }]);
 });
 
 test('searchFiles stops at its limit, and when told to', async () => {
   const got = [];
   const add = hits => got.push(...hits.map(h => h.name));
-  assert.equal((await searchFiles(files, 'cat', read, add, { maxFiles: 2, atOnce: 1 })).more, true);
+  assert.equal((await searchFiles(files, cat, read, add, { maxFiles: 2, atOnce: 1 })).more, true);
   assert.deepEqual(got, ['a', 'd']);
   let calls = 0;
-  await searchFiles(files, 'cat', read, () => assert.fail('stopped'), { atOnce: 1, stop: () => ++calls > 1 });
+  await searchFiles(files, cat, read, () => assert.fail('stopped'), { atOnce: 1, stop: () => ++calls > 1 });
 });

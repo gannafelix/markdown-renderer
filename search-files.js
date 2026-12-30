@@ -67,15 +67,7 @@ function openFileSearch() {
         row.setAttribute('role', 'option');
         row.setAttribute('aria-selected', 'false');
         pickerCell(row, 'sf-line', hit.line + 1);
-        const text = pickerCell(row, 'sf-text', '');
-        let at = 0;
-        for (const [start, end] of hit.marks) {
-          const b = document.createElement('b');
-          b.textContent = hit.text.slice(start, end);
-          text.append(hit.text.slice(at, start), b);
-          at = end;
-        }
-        text.append(hit.text.slice(at));
+        markedText(pickerCell(row, 'sf-text', ''), hit.text, hit.marks);
         return row;
       }));
       files++;
@@ -160,6 +152,18 @@ function openFileSearch() {
   };
   if (selected && selected.length <= 200 && !selected.includes('\n')) start(selected);
   else askForFolder(undefined, 'mv-last-search').then(res => start(res.query || ''));
+}
+
+// Adds `text` to an element with the [start, end] ranges `marks` highlighted.
+function markedText(el, text, marks) {
+  let at = 0;
+  for (const [start, end] of marks) {
+    const b = document.createElement('b');
+    b.textContent = text.slice(start, end);
+    el.append(text.slice(at, start), b);
+    at = end;
+  }
+  el.append(text.slice(at));
 }
 
 // ── Going to a match ─────────────────────────────────────────────────────────

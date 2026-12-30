@@ -319,6 +319,18 @@ function parseInline(text) {
     `<div class="img-wrap"><img src="${esc(src)}" alt="${esc(alt)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy"><button class="img-download-btn" title="Download image" aria-label="Download image" data-src="${esc(src)}" data-alt="${esc(alt)}"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>${title ? `<div class="img-caption">${esc(title)}</div>` : ''}</div>`
   ));
 
+  // Note links: [[File]], [[folder/File#Heading|text]]. The file is looked for
+  // once the page is up (see note-links.js); until then it is taken to be in
+  // the same folder. Not ![[…]], nor [[…]](url), a link with brackets in its text.
+  text = text.replace(/(?<!!)\[\[(?!\s)([^[\]|\n\x00]+?)(?:\|([^[\]\n]+))?\]\](?!\()/g, (_, target, label) => {
+    const hash = target.indexOf('#');
+    const file = hash === -1 ? target : target.slice(0, hash);
+    const slug = hash === -1 ? '' : slugify(target.slice(target.lastIndexOf('#') + 1));
+    const path = file && './' + file.trim().split(/[\\/]/).map(encodeURIComponent).join('/') + (/\.(md|markdown|mdown|mkd|mkdn|mdwn|mdtext)$/i.test(file.trim()) ? '' : '.md');
+    const open = `<a class="note-link" href="${esc(path + (slug || !file ? '#' + slug : ''))}"${file ? ` data-note="${esc(target)}"` : ''}>`;
+    return label ? shield(open) + label + '</a>' : shield(`${open}${esc(target.replace(/^#/, ''))}</a>`);
+  });
+
   // Links
   text = text.replace(/\[([^\]]+)\]\(((?:[^()\s"]|\([^()\s"]*\))+)(?:\s+"([^"]*)")?\)/g, (_, label, href, title) => {
     const ext = /^https?:\/\//.test(href);
@@ -890,7 +902,7 @@ const DROP_WITH_CONTENT = /<(script|style|iframe|object|embed|noscript|template|
 
 const GLOBAL_ATTRS = new Set(['class', 'id', 'title', 'lang', 'dir', 'role', 'align']);
 const TAG_ATTRS = {
-  a: ['href', 'name', 'target', 'rel'],
+  a: ['href', 'name', 'target', 'rel', 'data-note'],
   img: ['src', 'alt', 'width', 'height', 'loading'],
   input: ['type', 'checked', 'disabled'],
   button: ['type', 'data-src', 'data-alt'],

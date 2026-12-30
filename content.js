@@ -201,6 +201,7 @@ function render(src) {
   editorEl.addEventListener('keydown', handleEditorKeydown);
   setupImagePaste(editorEl);
   setupTableTools(editorEl);
+  setupNoteLinks(editorEl);
   editorEl.addEventListener('input', () => {
     schedulePreviewUpdate();
     updateWordCount();
@@ -572,7 +573,9 @@ function init() {
 
 function scrollToStartHash(startHash) {
   const line = startHash.match(LINE_HASH);
+  const at = startHash.match(/^mv-at=(\d+)$/); // from the Links tab
   if (line) goToOpenedMatch(line[1] - 1);
+  else if (at) goToLine(at[1] - 1);
   else if (startHash) {
     requestAnimationFrame(() => {
       const el = document.getElementById(userId(startHash));

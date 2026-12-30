@@ -68,6 +68,10 @@ Most Markdown viewers either require a paid app, force you through a web service
 3. Use the **sidebar** to navigate headings (**Contents**) or open another file nearby (**Files**); click the panel icon to collapse it
 4. Switch to **Edit** or **Split** mode to make changes, then hit `Ctrl+S` to save
 
+### Note links
+
+`[[Other file]]` links to a Markdown file by name, anywhere in the folder or its subfolders. `[[Other file#Heading]]` goes to a heading, and `[[Other file|text]]` shows other text. Typing `[[` in the editor suggests files, and the sidebar's **Links** tab lists the files that link to the open one.
+
 ### Mermaid diagrams
 
 Fenced code blocks with the `mermaid` language tag render as interactive diagrams:
@@ -113,10 +117,12 @@ markdown-viewer/
 ├── find-replace.js     # Find & replace in the editor
 ├── table-edit.js       # Table tools in the editor
 ├── doc-state.js        # Unsaved edits, drafts, live reload
-├── sidebar.js          # Contents and Files tabs
+├── sidebar.js          # Sidebar tabs
 ├── quick-open.js       # Go to file by name
 ├── search-files.js     # Search in all files of the folder
 ├── search-text.js      # Text matching shared by the searches
+├── note-links.js       # [[Note links]], suggestions, Links tab
+├── note-names.js       # Which file a note link means
 ├── paste-images.js     # Saving pasted and dropped images
 ├── diagram-math.js     # Mermaid and KaTeX rendering
 ├── lightbox.js         # Full-screen images and diagrams

@@ -427,7 +427,7 @@ html, body { height: 100%; overflow: hidden; }
 #md-toc-wrap.toc-collapsed :is(#md-side-tabs, .side-panel) { opacity: 0; visibility: hidden; }
 #md-toc-wrap.toc-collapsed #btn-toc svg { transform: scaleX(-1); }
 
-/* Tabs: Contents / Files. The right padding leaves room for #btn-toc. */
+/* Tabs: Contents / Files / Links. The right padding leaves room for #btn-toc. */
 #md-side-tabs {
   flex-shrink: 0;
   display: flex;
@@ -468,7 +468,7 @@ html, body { height: 100%; overflow: hidden; }
 @keyframes side-loading { to { opacity: 1; } }
 
 /* File tree, under a bar with the starting folder, Up and Refresh */
-#md-files-bar {
+.side-bar {
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -484,7 +484,7 @@ html, body { height: 100%; overflow: hidden; }
   color: var(--text-muted);
   font-size: 12px;
 }
-#md-files-bar button {
+.side-bar button {
   display: flex;
   padding: 6px;
   background: none;
@@ -494,8 +494,8 @@ html, body { height: 100%; overflow: hidden; }
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-#md-files-bar button:hover { background: var(--bg-code); color: var(--text); }
-#md-files-bar button[aria-disabled="true"] { opacity: 0.4; background: none; cursor: default; }
+.side-bar button:hover { background: var(--bg-code); color: var(--text); }
+.side-bar button[aria-disabled="true"] { opacity: 0.4; background: none; cursor: default; }
 /* Go to file (quick-open.js) and Search in files (search-files.js) */
 :is(#md-quick-open, #md-file-search, #md-image-folder) {
   position: fixed;
@@ -593,6 +593,34 @@ html, body { height: 100%; overflow: hidden; }
 .if-buttons .if-choose:hover { background: #1a5fcc; }
 .if-buttons button:disabled { opacity: 0.6; cursor: default; }
 .if-buttons button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+/* Links tab, and note suggestions in the editor (note-links.js) */
+#md-links-status { flex: 1; margin: 0; color: var(--text-muted); font-size: 12px; }
+#md-links { flex: 1; overflow-y: auto; margin: 0; padding: 8px 12px 20px; list-style: none; }
+#md-links li { margin-bottom: 10px; }
+#md-links a { display: block; padding: 4px 8px; border-radius: 4px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+#md-links a:hover { background: var(--bg-code); }
+#md-links a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+#md-links .bl-file { font-size: 13px; font-weight: 600; }
+#md-links .bl-line { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+#md-links .bl-line b { color: var(--link); font-weight: 500; }
+#md-note-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 220px;
+  max-width: 380px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font-size: 13px;
+}
+#md-note-menu div { display: flex; align-items: baseline; gap: 10px; padding: 5px 8px; border-radius: 5px; cursor: pointer; }
+#md-note-menu div:hover { background: var(--bg-alt); }
+#md-note-menu div[aria-selected="true"] { background: var(--bg-code); box-shadow: inset 2px 0 0 var(--toc-active); }
+#md-note-menu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 #md-files-status { margin: 0; padding: 8px 20px 0; }
 #md-files-status:empty { display: none; }
@@ -754,6 +782,13 @@ html, body { height: 100%; overflow: hidden; }
 
 .md-body a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 .md-body a:hover { color: var(--link-hover); }
+/* A note link without a file reads as it was written */
+.md-body a.note-missing { color: var(--text-muted); text-decoration: none; cursor: help; }
+.md-body a.note-missing::before { content: '[['; }
+.md-body a.note-missing::after { content: ']]'; }
+/* The place a link in the Links tab leads to */
+.line-flash { animation: line-flash 2s ease-out; }
+@keyframes line-flash { from { background-color: var(--mark-bg); } }
 
 .md-body strong { font-weight: 600; }
 .md-body em     { font-style: italic; }
@@ -1835,7 +1870,7 @@ html, body { height: 100%; overflow: hidden; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   #md-root, #md-layout { display: block !important; height: auto !important; overflow: visible !important; }
   #md-bar, #search-container, #md-banner, #md-toc-wrap, #md-editor-pane, #md-toast,
-  #md-heading-connector, #export-menu, #md-quick-open, #md-file-search, #md-image-folder, #md-image-lightbox, #md-diagram-lightbox,
+  #md-heading-connector, #export-menu, #md-quick-open, #md-file-search, #md-note-menu, #md-image-folder, #md-image-lightbox, #md-diagram-lightbox,
   .heading-anchor, .cb-copy, .img-download-btn, .fn-back { display: none !important; }
   /* The preview prints even when the editor was showing. */
   #md-layout[data-mode] #md-content {
