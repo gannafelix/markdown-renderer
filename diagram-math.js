@@ -111,6 +111,7 @@ async function _renderOneDiagram(block) {
     block.className       = 'mermaid-wrap';
     block.innerHTML       = svg;
     block.dataset.diagram = code; // keep for theme re-render
+    hideLinksIn(block);
   } catch (e) {
     block.className   = 'mermaid-error';
     block.textContent = 'Diagram error: ' + e.message;

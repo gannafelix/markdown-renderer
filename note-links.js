@@ -62,19 +62,47 @@ let _linksHidden = null; // what to put back
 
 function hideLocalLinks(container) {
   showLocalLinks();
-  _linksHidden = [...container.querySelectorAll('a')]
-    .filter(a => a.dataset.note !== undefined || (a.protocol === 'file:' && !a.getAttribute('href').startsWith('#')))
-    .map(a => ({ a, href: a.getAttribute('href'), missing: a.classList.contains('note-missing') }));
-  for (const { a } of _linksHidden) {
-    a.removeAttribute('href');
-    a.classList.remove('note-missing');
+  _linksHidden = [];
+  hideLinksIn(container);
+}
+
+// Also for a diagram drawn while printing: Chrome prints in light colors, so on a
+// dark system the Auto theme draws them again.
+function hideLinksIn(container) {
+  if (!_linksHidden) return; // not printing
+  for (const a of container.querySelectorAll('a')) {
+    const svg = a.namespaceURI !== 'http://www.w3.org/1999/xhtml'; // in a diagram
+    const href = svg ? a.href.baseVal : a.getAttribute('href');
+    if (a.dataset.note === undefined && !isLocalAddress(href)) continue;
+    const link = { a, href, missing: a.classList.contains('note-missing') };
+    _linksHidden.push(link);
+    if (svg) {
+      // The address can be in href or xlink:href, so use a plain group instead.
+      link.group = document.createElementNS(a.namespaceURI, 'g');
+      for (const { name, value } of a.attributes) if (!name.endsWith('href')) link.group.setAttribute(name, value);
+      link.group.append(...a.childNodes);
+      a.replaceWith(link.group);
+    } else {
+      a.removeAttribute('href');
+      a.classList.remove('note-missing');
+    }
   }
 }
 
+function isLocalAddress(href) {
+  if (!href || href.trim().startsWith('#')) return false;
+  try { return new URL(href, document.baseURI).protocol === 'file:'; } catch { return false; }
+}
+
 function showLocalLinks() {
-  for (const { a, href, missing } of _linksHidden || []) {
-    if (href !== null) a.setAttribute('href', href);
-    a.classList.toggle('note-missing', missing);
+  for (const { a, href, missing, group } of _linksHidden || []) {
+    if (group) {
+      a.append(...group.childNodes);
+      group.replaceWith(a);
+    } else {
+      if (href !== null) a.setAttribute('href', href);
+      a.classList.toggle('note-missing', missing);
+    }
   }
   _linksHidden = null;
 }
