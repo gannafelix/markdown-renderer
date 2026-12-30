@@ -72,6 +72,10 @@ Most Markdown viewers either require a paid app, force you through a web service
 
 `[[Other file]]` links to a Markdown file by name, anywhere in the folder or its subfolders. `[[Other file#Heading]]` goes to a heading, and `[[Other file|text]]` shows other text. Typing `[[` in the editor suggests files, and the sidebar's **Links** tab lists the files that link to the open one.
 
+### Presentation mode
+
+The screen button in the toolbar shows the document as full-screen slides. A line with `---` (and a blank line above it) starts a new slide; without any, each `#` and `##` heading does. Move with the arrow keys, Space or a presenter remote, and press Esc to end.
+
 ### Mermaid diagrams
 
 Fenced code blocks with the `mermaid` language tag render as interactive diagrams:
@@ -103,6 +107,7 @@ The Mermaid badge in the toolbar confirms diagram support is active. Theme updat
 | `Ctrl+Shift+O` | Go to another file by name |
 | `Ctrl+Shift+F` | Search in all files of the folder |
 | `Ctrl+Shift+E` | Export to Word |
+| `Ctrl+Alt+P` | Present as slides |
 
 ---
 
@@ -128,6 +133,7 @@ markdown-viewer/
 ├── lightbox.js         # Full-screen images and diagrams
 ├── docx-export.js      # Export to Word
 ├── export-html.js      # Export to HTML, copy as formatted text
+├── present.js          # Presentation mode
 ├── settings.js         # Stored settings
 ├── content.css         # Light/dark themes, responsive layout
 ├── background.js       # Service worker: badge, live reload, folder listing

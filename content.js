@@ -91,6 +91,9 @@ function render(src) {
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 4 1.5-3 1.5 3 1.5-4"/></svg>
             <span class="btn-label">Export</span>
           </button>
+          <button id="btn-present" title="Present as slides (Ctrl+Alt+P)" aria-label="Present as slides">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/><path d="M10 7.5v5l4-2.5z"/></svg>
+          </button>
           <button id="btn-search" title="Search (Ctrl+F)" aria-label="Search">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </button>
@@ -189,6 +192,7 @@ function render(src) {
 
   // ── Export ────────────────────────────────────────────────────────────────
   setupExportMenu();
+  setupPresentation();
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'E' || e.key === 'e')) {
       e.preventDefault();
@@ -394,13 +398,17 @@ async function prepareStaticOutput() {
   // .mermaid-pending, so they aren't selected here) — then render the pending ones once
   // below. This avoids double-rendering the pending diagrams.
   if (forceLight) { root.dataset.theme = 'light'; await refreshMermaidTheme(); }
-  const pendingDiagrams = [...document.querySelectorAll('.mermaid-pending')];
-  if (pendingDiagrams.length) await Promise.all(pendingDiagrams.map(b => _renderOneDiagram(b)));
-  if (viewerSettings.math) await Promise.all([...document.querySelectorAll('.math-pending')].map(_renderOneMath));
+  await drawPending();
   return async () => {
     document.getElementById('md-content').classList.remove('measuring');
     if (forceLight) { applyTheme(prevTheme || 'auto'); await refreshMermaidTheme(); }
   };
+}
+
+// Draws the diagrams and formulas that are still waiting for their turn.
+async function drawPending() {
+  await Promise.all([...document.querySelectorAll('.mermaid-pending')].map(_renderOneDiagram));
+  if (viewerSettings.math) await Promise.all([...document.querySelectorAll('.math-pending')].map(_renderOneMath));
 }
 
 let _printing = false;
