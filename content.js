@@ -264,7 +264,7 @@ function render(src) {
   // Global shortcuts. Ctrl+F searches the preview — or, while editing, opens
   // the editor's find bar; Ctrl+H is find & replace; Ctrl+S saves from any
   // mode (e.g. after ticking task checkboxes); Ctrl+P prints; Ctrl+Shift+O goes
-  // to another file.
+  // to another file; Ctrl+Shift+F searches in all of them.
   document.addEventListener('keydown', (e) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
@@ -283,6 +283,9 @@ function render(src) {
     } else if (key === 'o' && e.shiftKey) {
       e.preventDefault();
       openQuickOpen();
+    } else if (key === 'f' && e.shiftKey) {
+      e.preventDefault();
+      openFileSearch();
     } else if (key === 'p' && !e.shiftKey) {
       e.preventDefault();
       doPrint();
@@ -449,6 +452,7 @@ async function runExport(work) {
   const btn = document.getElementById('btn-export');
   if (btn.classList.contains('exporting')) return;
   if (currentMode === 'edit' || currentMode === 'split') flushPreview();
+  closeSearch(); // its highlights are not part of the document
   const orig = btn.innerHTML;
   btn.classList.add('exporting');
   btn.disabled = true;
@@ -565,7 +569,9 @@ function init() {
 }
 
 function scrollToStartHash(startHash) {
-  if (startHash) {
+  const line = startHash.match(LINE_HASH);
+  if (line) goToOpenedMatch(line[1] - 1);
+  else if (startHash) {
     requestAnimationFrame(() => {
       const el = document.getElementById(userId(startHash));
       if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });

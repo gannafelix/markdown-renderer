@@ -6,16 +6,7 @@
 
 // ── Matching (pure, tested in Node) ──────────────────────────────────────────
 
-// Lower case without accents, so "huong dan" finds "Hướng dẫn". Keeps the length
-// of a composed (NFC) string, so positions still fit the original.
-function foldText(s) {
-  return Array.from({ length: s.length }, (_, i) => {
-    const c = s[i].normalize('NFD')[0].toLowerCase()[0];
-    return c === 'đ' ? 'd' : c;
-  }).join('');
-}
-
-const isWordChar = c => /[\p{L}\p{N}]/u.test(c);
+const { foldText, isWordChar } = globalThis.MdSearch;
 
 // How well one word of the query fits a file, or null. `marks` are the
 // positions in the name to highlight.
@@ -59,35 +50,31 @@ function matchFiles(query, files) {
   return found.sort((a, b) => b.score - a.score);
 }
 
-// ── Dialog ───────────────────────────────────────────────────────────────────
+// ── Picker ───────────────────────────────────────────────────────────────────
+// The dialog shared by Go to file and Search in files: a text field above a list
+// of links. The caller fills the list with <a role="option"> rows, each with an
+// id, and calls select() on one.
 
-const QUICK_OPEN_SHOWN = 50;
-
-function openQuickOpen() {
-  if (document.querySelector('[aria-modal="true"]')) return;
+function makePicker({ id, label, inputLabel, listLabel, placeholder, onChoose, onClose = () => {} }) {
   const returnFocus = document.activeElement;
-  const here = fileKey(location.href);
-
   const dialog = document.createElement('div');
-  dialog.id = 'md-quick-open';
-  makeDialog(dialog, 'Go to file');
+  dialog.id = id;
+  makeDialog(dialog, label);
   dialog.innerHTML = `
     <div class="qo-box">
-      <input type="text" role="combobox" aria-label="File name" aria-autocomplete="list" aria-expanded="true" aria-controls="qo-list" placeholder="Go to file…" autocomplete="off" spellcheck="false">
-      <div class="qo-list" id="qo-list" role="listbox" aria-label="Files"></div>
+      <input type="text" role="combobox" aria-label="${inputLabel}" aria-autocomplete="list" aria-expanded="true" aria-controls="qo-list" placeholder="${placeholder}" autocomplete="off" spellcheck="false">
+      <div class="qo-list" id="qo-list" role="listbox" aria-label="${listLabel}"></div>
       <p class="qo-status" role="status"></p>
     </div>`;
   const input = dialog.querySelector('input');
   const list = dialog.querySelector('.qo-list');
   const status = dialog.querySelector('.qo-status');
-
-  let recent = [];            // URLs, newest first
-  let found = null;           // the worker's answer, once it is here
-  let files = [];             // { name, dir, url, key, recent }
-  let active = null;          // the selected row
+  let active = null; // the selected row
 
   function close() {
+    if (!dialog.isConnected) return;
     dialog.remove();
+    onClose();
     if (returnFocus && returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
   }
 
@@ -102,6 +89,66 @@ function openQuickOpen() {
       input.removeAttribute('aria-activedescendant');
     }
   }
+
+  dialog.addEventListener('keydown', e => {
+    e.stopPropagation(); // the page's shortcuts don't apply in here
+    if (e.isComposing) return; // Enter and arrows belong to the input method
+    const rows = [...list.querySelectorAll('a')];
+    const i = rows.indexOf(active);
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowDown') select(rows[(i + 1) % rows.length] || null);
+    else if (e.key === 'ArrowUp') select(rows[(Math.max(i, 0) - 1 + rows.length) % rows.length] || null);
+    else if (e.key === 'Enter') {
+      if (active && (e.ctrlKey || e.metaKey)) { window.open(active.href, '_blank', 'noopener'); close(); }
+      else if (active) active.click();
+    }
+    // Nothing else to tab to; and don't open Chrome's bookmark manager.
+    else if (e.key !== 'Tab' && !((e.ctrlKey || e.metaKey) && e.shiftKey && ['o', 'f'].includes(e.key.toLowerCase()))) return;
+    e.preventDefault();
+  });
+  dialog.addEventListener('mousedown', e => { if (e.target !== input) e.preventDefault(); }); // keep focus in the field
+  dialog.addEventListener('click', e => {
+    if (e.target === dialog) { close(); return; }
+    const row = e.target.closest('a');
+    if (!row || hasModifier(e)) return;
+    onChoose(row, e);
+    if (e.defaultPrevented) close();
+    else setTimeout(close); // after the link has been followed
+  });
+
+  document.body.append(dialog);
+  input.focus();
+  return { dialog, input, list, status, select, selected: () => active };
+}
+
+function pickerCell(row, cls, text) {
+  const span = document.createElement('span');
+  span.className = cls;
+  span.textContent = text;
+  row.append(span);
+  return span;
+}
+
+// ── Go to file ───────────────────────────────────────────────────────────────
+
+const QUICK_OPEN_SHOWN = 50;
+
+function openQuickOpen() {
+  if (document.querySelector('[aria-modal="true"]')) return;
+  const here = fileKey(location.href);
+  const { dialog, input, list, status, select, selected } = makePicker({
+    id: 'md-quick-open',
+    label: 'Go to file',
+    inputLabel: 'File name',
+    listLabel: 'Files',
+    placeholder: 'Go to file…',
+    // Already open: following the link would only reload the page.
+    onChoose(row, e) { if (fileKey(row.href) === here) e.preventDefault(); },
+  });
+
+  let recent = [];            // URLs, newest first
+  let found = null;           // the worker's answer, once it is here
+  let files = [];             // { name, dir, url, key, recent }
 
   // Recent files first, then the rest, each file once.
   function collect() {
@@ -128,7 +175,7 @@ function openQuickOpen() {
   function render(keepSelection) {
     const query = input.value.trim();
     const matches = query ? matchFiles(query, files) : files.filter(f => f.key !== here).map(file => ({ file, marks: new Set() }));
-    const selected = keepSelection && active ? active.href : null;
+    const kept = keepSelection && selected() ? selected().href : null;
     const rows = matches.slice(0, QUICK_OPEN_SHOWN).map(({ file, marks }, i) => {
       const row = document.createElement('a');
       row.id = 'qo-' + i;
@@ -137,13 +184,7 @@ function openQuickOpen() {
       row.title = displayPath(file.url);
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', 'false');
-      const cell = (cls, text) => {
-        const span = document.createElement('span');
-        span.className = cls;
-        span.textContent = text;
-        row.append(span);
-        return span;
-      };
+      const cell = (cls, text) => pickerCell(row, cls, text);
       const name = cell('qo-name', '');
       let part = null;
       [...file.name].reduce((at, c) => { // by character, so emoji stay whole
@@ -157,10 +198,9 @@ function openQuickOpen() {
       else if (file.recent) cell('qo-tag', 'Recent');
       return row;
     });
-    active = null;
     list.replaceChildren(...rows);
-    if (!selected) list.scrollTop = 0;
-    select(rows.find(r => r.href === selected) || rows[0] || null, !!selected);
+    if (!kept) list.scrollTop = 0;
+    select(rows.find(r => r.href === kept) || rows[0] || null, !!kept);
 
     const notes = [];
     if (!found) notes.push('Looking for files…');
@@ -180,35 +220,7 @@ function openQuickOpen() {
   });
 
   input.addEventListener('input', () => render(false));
-  dialog.addEventListener('keydown', e => {
-    e.stopPropagation(); // the page's shortcuts don't apply in here
-    if (e.isComposing) return; // Enter and arrows belong to the input method
-    const rows = [...list.children];
-    const i = rows.indexOf(active);
-    if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowDown') select(rows[(i + 1) % rows.length] || null);
-    else if (e.key === 'ArrowUp') select(rows[(i - 1 + rows.length) % rows.length] || null);
-    else if (e.key === 'Enter') {
-      if (active && (e.ctrlKey || e.metaKey)) { window.open(active.href, '_blank', 'noopener'); close(); }
-      else if (active) active.click();
-    }
-    // Nothing else to tab to; and don't open Chrome's bookmark manager.
-    else if (e.key !== 'Tab' && !((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'o')) return;
-    e.preventDefault();
-  });
-  dialog.addEventListener('mousedown', e => { if (e.target !== input) e.preventDefault(); }); // keep focus in the field
-  dialog.addEventListener('click', e => {
-    if (e.target === dialog) { close(); return; }
-    const row = e.target.closest('a');
-    if (!row || hasModifier(e)) return;
-    // Already open: following the link would only reload the page.
-    if (fileKey(row.href) === here) e.preventDefault();
-    setTimeout(close); // after the link has been followed
-  });
-
-  document.body.append(dialog);
-  input.focus();
   render(false);
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { foldText, matchFiles };
+if (typeof module !== 'undefined' && module.exports) module.exports = { matchFiles };

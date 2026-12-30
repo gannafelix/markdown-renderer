@@ -94,7 +94,9 @@ The Mermaid badge in the toolbar confirms diagram support is active. Theme updat
 | `Ctrl+K` | Insert link |
 | `Ctrl+E` | Inline code |
 | `Ctrl+S` | Save file |
+| `Ctrl+F` | Search in the document |
 | `Ctrl+Shift+O` | Go to another file by name |
+| `Ctrl+Shift+F` | Search in all files of the folder |
 | `Ctrl+Shift+E` | Export to Word |
 
 ---
@@ -111,6 +113,8 @@ markdown-viewer/
 ├── doc-state.js        # Unsaved edits, drafts, live reload
 ├── sidebar.js          # Contents and Files tabs
 ├── quick-open.js       # Go to file by name
+├── search-files.js     # Search in all files of the folder
+├── search-text.js      # Text matching shared by the searches
 ├── paste-images.js     # Saving pasted and dropped images
 ├── diagram-math.js     # Mermaid and KaTeX rendering
 ├── lightbox.js         # Full-screen images and diagrams

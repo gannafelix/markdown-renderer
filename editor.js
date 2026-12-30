@@ -310,84 +310,91 @@ function clearHighlights() {
   searchState.currentMatch = -1;
 }
 
-function highlightSearchMatches(query, container) {
+// Not part of the text, or drawn from a source that marks would break.
+const NOT_SEARCHED = 'button, svg, .cb-bar, .heading-anchor, .mermaid-wrap, .mermaid-pending, .math-pending, .katex, .katex-display, .no-search';
+const TEXT_BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, td, th, pre, blockquote, dt, dd, summary, figcaption, div';
+
+// The searchable text of the preview, and the text nodes it came from. A blank
+// line separates blocks, so nothing is found across two of them.
+function previewText(container) {
+  const nodes = [];
+  let text = '';
+  let block = null;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType !== Node.TEXT_NODE) {
+      if (node.tagName === 'BR') text += '\n';
+      continue;
+    }
+    if (node.parentElement.closest(NOT_SEARCHED)) continue;
+    const own = node.parentElement.closest(TEXT_BLOCKS);
+    if (own !== block && text) text += '\n\n';
+    block = own;
+    nodes.push({ node, start: text.length });
+    text += node.data;
+  }
+  return { text, nodes };
+}
+
+// Highlights every match and goes to one: the first, or the one whose number
+// `pick(simplified text, matches)` returns. Returns how many there are.
+function highlightSearchMatches(query, container, pick) {
   clearHighlights();
+  searchState.query = query;
+  const { text, nodes } = previewText(container);
+  const simple = MdSearch.simplify(text);
+  const found = MdSearch.findIn(simple, MdSearch.simplifyQuery(query), text);
 
-  if (!query.trim()) {
-    updateSearchUI();
-    return;
-  }
-
-  const regex = new RegExp(`(${escapeRegex(query)})`, 'gi');
-  const textNodes = [];
-
-  // Find all text nodes in the content
-  const walker = document.createTreeWalker(
-    container,
-    NodeFilter.SHOW_TEXT,
-    {
-      acceptNode: (node) => {
-        if (node.parentElement.closest('code, pre, .no-search, .cb-wrap, .mermaid-wrap')) {
-          return NodeFilter.FILTER_REJECT;
-        }
-        return node.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
-      }
-    }
-  );
-
-  let node;
-  while (node = walker.nextNode()) {
-    if (regex.test(node.textContent)) {
-      textNodes.push(node);
-    }
-  }
-
-  // Apply highlighting
-  textNodes.forEach(node => {
-    const parent = node.parentNode;
-    const fragment = document.createDocumentFragment();
-    const parts = node.textContent.split(regex);
-
-    parts.forEach(part => {
-      if (regex.test(part)) {
+  // Last match first, so the positions before it stay right while text nodes
+  // are split. A match can run through several nodes, e.g. into bold text.
+  let n = nodes.length - 1;
+  for (let i = found.length - 1; i >= 0; i--) {
+    const { start, end } = found[i];
+    while (nodes[n].start >= end) n--;
+    const marks = [];
+    for (let k = n; k >= 0; k--) {
+      const { node, start: at } = nodes[k];
+      const from = Math.max(start - at, 0);
+      const to = Math.min(end - at, node.length);
+      if (from < to) {
+        if (to < node.length) node.splitText(to);
+        const part = from ? node.splitText(from) : node;
         const mark = document.createElement('mark');
         mark.className = 'search-highlight';
-        mark.textContent = part;
-        searchState.matches.push(mark);
-        fragment.appendChild(mark);
-        searchState.highlights.push(mark);
-      } else {
-        fragment.appendChild(document.createTextNode(part));
+        part.replaceWith(mark);
+        mark.append(part);
+        // What is left of this node is before the match.
+        if (!from) nodes[k] = { node: { length: 0 }, start: at };
+        marks.unshift(mark);
       }
-    });
+      if (at <= start) break;
+    }
+    searchState.matches.unshift(marks);
+    searchState.highlights.push(...marks);
+  }
 
-    parent.replaceChild(fragment, node);
-  });
-
-  searchState.query = query;
-  if (searchState.matches.length > 0) {
-    searchState.currentMatch = 0;
-    scrollToMatch(0);
+  if (found.length) {
+    searchState.currentMatch = pick ? pick(simple, found) : 0;
+    scrollToMatch(searchState.currentMatch, pick ? 'instant' : 'smooth');
   }
   updateSearchUI();
+  return found.length;
 }
 
-function escapeRegex(string) {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function scrollToMatch(index) {
+function scrollToMatch(index, behavior = 'smooth') {
   if (index < 0 || index >= searchState.matches.length) return;
 
   // Remove previous current match highlight
-  searchState.matches.forEach(m => m.classList.remove('search-highlight-current'));
+  searchState.highlights.forEach(m => m.classList.remove('search-highlight-current'));
 
   // Add current match highlight
   const current = searchState.matches[index];
-  current.classList.add('search-highlight-current');
+  current.forEach(m => m.classList.add('search-highlight-current'));
 
-  // Scroll into view
-  current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Open collapsed sections around it, then scroll into view
+  for (let d = current[0].closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  current[0].scrollIntoView({ behavior, block: 'center' });
 }
 
 function updateSearchUI() {

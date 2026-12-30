@@ -2,7 +2,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { foldText, matchFiles } = require('../quick-open.js');
+const { foldText } = require('../search-text.js'); // before quick-open.js, which uses it
+const { matchFiles } = require('../quick-open.js');
 const { findFiles } = require('../folder-list.js');
 
 const files = paths => paths.map(p => ({ name: p.split('/').pop(), dir: p.slice(0, p.lastIndexOf('/') + 1) }));
@@ -12,6 +13,7 @@ test('ignores case and accents, and keeps the length', () => {
   assert.equal(foldText('Hướng Dẫn ĐÃ'), 'huong dan da');
   assert.equal(foldText('İ😀ß').length, 'İ😀ß'.length);
   assert.deepEqual(find('huong dan', ['a.md', 'Hướng dẫn.md']), ['Hướng dẫn.md']);
+  assert.deepEqual(find('한글', ['한글.md', '하가.md']), ['한글.md']);
   assert.deepEqual(find('HƯỚNG'.normalize('NFD'), ['Hướng dẫn.md']), ['Hướng dẫn.md']);
 });
 

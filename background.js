@@ -1,6 +1,7 @@
-// Service worker: toolbar badge, re-reading the open file (live reload), and
-// listing its folder for the Files sidebar.
+// Service worker: toolbar badge, re-reading the open file (live reload), listing
+// its folder for the Files sidebar, and searching in the files there.
 import './folder-list.js';
+import './search-text.js';
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.local.get('theme', data => {
@@ -68,7 +69,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 // ── Files sidebar ────────────────────────────────────────────────────────────
-// Lists Markdown files and folders by name; never reads what is in them. Each
+// Lists Markdown files and folders by name; only a search reads what is in them. Each
 // tab has a starting folder, kept here rather than in the page. A page can only
 // ask about folders inside it, and can only widen it one level at a time.
 
@@ -80,7 +81,7 @@ const LIST_TIMEOUT = 8000;
 const FIND_FOLDER_TIME = 1500;
 const FIND_TIME = 6000;
 
-const FOLDER_MESSAGES = ['mv-list-folder', 'mv-folder-up', 'mv-find-files', 'mv-recent-files'];
+const FOLDER_MESSAGES = ['mv-list-folder', 'mv-folder-up', 'mv-find-files', 'mv-recent-files', 'mv-last-search'];
 
 async function listFolder(url, timeout = LIST_TIMEOUT) {
   const { parseListing, visibleEntries } = globalThis.MdFolders;
@@ -94,8 +95,22 @@ async function listFolder(url, timeout = LIST_TIMEOUT) {
   return entries ? { entries: visibleEntries(entries) } : { error: 'unsupported' };
 }
 
+// Every Markdown file under the tab's starting folder.
+async function findAllFiles(sender) {
+  const { rootFor, findFiles } = globalThis.MdFolders;
+  const key = rootKey(sender.tab.id);
+  const remembered = (await chrome.storage.session.get(key))[key];
+  const root = rootFor(sender.url, remembered);
+  if (!root) return { error: 'not-allowed' };
+  // Remembered like the Files tab's, so the next search covers the same files.
+  if (root !== remembered) await chrome.storage.session.set({ [key]: root });
+  const end = Date.now() + FIND_TIME;
+  const list = async url => (await listFolder(url, FIND_FOLDER_TIME)).entries || null;
+  return { root, ...await findFiles(root, list, { timeUp: () => Date.now() > end }) };
+}
+
 async function handleFolderMessage(msg, sender) {
-  const { isInside, parentOf, rootFor, findFiles } = globalThis.MdFolders;
+  const { isInside, parentOf, rootFor } = globalThis.MdFolders;
   if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return { error: 'not-allowed' };
   const key = rootKey(sender.tab.id);
   const remembered = (await chrome.storage.session.get(key))[key];
@@ -103,12 +118,10 @@ async function handleFolderMessage(msg, sender) {
   if (!root) return { error: 'not-allowed' };
 
   if (msg.type === 'mv-recent-files') return { files: await recentFiles() };
-  if (msg.type === 'mv-find-files') {
-    // Remembered like the Files tab's, so the next search covers the same files.
-    if (root !== remembered) await chrome.storage.session.set({ [key]: root });
-    const end = Date.now() + FIND_TIME;
-    const list = async url => (await listFolder(url, FIND_FOLDER_TIME)).entries || null;
-    return { root, ...await findFiles(root, list, { timeUp: () => Date.now() > end }) };
+  if (msg.type === 'mv-find-files') return findAllFiles(sender);
+  if (msg.type === 'mv-last-search') {
+    if (sender.tab.incognito) return {};
+    return { query: (await chrome.storage.session.get(LAST_SEARCH_KEY))[LAST_SEARCH_KEY] };
   }
 
   let folder = root;
@@ -135,6 +148,73 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 chrome.tabs.onRemoved.addListener(tabId => { chrome.storage.session.remove(rootKey(tabId)); });
+
+// ── Search in files ──────────────────────────────────────────────────────────
+// The dialog opens a port and sends { id, query } for each search. Matches come
+// back in batches, nearest folders first, then { done }. What was read is kept
+// only while the dialog is open, so typing on is quick. The last text searched
+// for is kept in memory (not from incognito windows): the page a result opens
+// needs it, and the dialog starts with it.
+
+const LAST_SEARCH_KEY = 'lastSearch';
+const SEARCH_TIME = 20000;
+const READ_TIME = 1500;                 // for one file
+const SEARCH_FILE_MAX = 5 * 1024 * 1024;
+const SEARCH_KEEP_MAX = 10 * 1024 * 1024; // characters kept, all files together
+
+async function readForSearch(url) {
+  try {
+    const blob = await (await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(READ_TIME) })).blob();
+    if (blob.size > SEARCH_FILE_MAX) return null;
+    const source = await blob.text();
+    return { source, simple: globalThis.MdSearch.simplify(source) };
+  } catch {
+    return null; // deleted meanwhile, no access, or too slow
+  }
+}
+
+chrome.runtime.onConnect.addListener(port => {
+  if (port.name !== 'mv-search') return;
+  const { sender } = port;
+  if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) { port.disconnect(); return; }
+  const { searchFiles, simplifyQuery } = globalThis.MdSearch;
+  let latest = null;      // id of the search to answer; older ones stop
+  let listing = null;
+  const kept = new Map();
+  let keptSize = 0;
+
+  async function read(url) {
+    if (kept.has(url)) return kept.get(url);
+    const doc = await readForSearch(url);
+    if (doc && !kept.has(url) && keptSize + doc.source.length <= SEARCH_KEEP_MAX) {
+      kept.set(url, doc);
+      keptSize += doc.source.length;
+    }
+    return doc;
+  }
+
+  async function search(id, query) {
+    const post = msg => { if (id === latest) port.postMessage({ id, ...msg }); };
+    if (!sender.tab.incognito) await chrome.storage.session.set({ [LAST_SEARCH_KEY]: query });
+    listing ||= findAllFiles(sender);
+    const found = await listing;
+    if (found.error) { post({ error: found.error }); return; }
+    post({ root: found.root });
+    const end = Date.now() + SEARCH_TIME;
+    const result = await searchFiles(found.files, simplifyQuery(query), read,
+      hits => post({ hits, query }), { stop: () => id !== latest || Date.now() > end });
+    post({ done: true, more: result.more, partial: result.partial || found.partial });
+  }
+
+  port.onDisconnect.addListener(() => { latest = null; });
+  port.onMessage.addListener(({ id, query }) => {
+    latest = id;
+    if (typeof query !== 'string' || !query) return;
+    search(id, query.slice(0, 500)).catch(() => {
+      if (id === latest) port.postMessage({ id, error: 'failed' });
+    });
+  });
+});
 
 // ── Recent files ─────────────────────────────────────────────────────────────
 // Shown first in quick open. Kept in memory only, so they are gone when the

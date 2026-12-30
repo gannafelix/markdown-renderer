@@ -1,4 +1,4 @@
-/* global chrome, viewerSettings, saveSetting, openQuickOpen */
+/* global chrome, viewerSettings, saveSetting, openFileSearch, openQuickOpen */
 // Sidebar tabs: Contents (the table of contents, built by editor.js) and Files
 // (the folder around the open document).
 'use strict';
@@ -17,7 +17,8 @@ function buildSidebarHTML() {
           <div id="md-panel-files" class="side-panel" role="tabpanel" aria-labelledby="md-tab-files" hidden>
             <div id="md-files-bar">
               <span id="md-files-root"></span>
-              <button type="button" id="btn-files-find" title="Go to file — Ctrl+Shift+O" aria-label="Go to file">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</button>
+              <button type="button" id="btn-files-find" title="Go to file — Ctrl+Shift+O" aria-label="Go to file">${icon('<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9z"/><path d="M13 3v7h7"/>')}</button>
+              <button type="button" id="btn-files-search" title="Search in files — Ctrl+Shift+F" aria-label="Search in files">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</button>
               <button type="button" id="btn-files-up" aria-disabled="true" title="Up one folder" aria-label="Up one folder">${icon('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>')}</button>
               <button type="button" id="btn-files-refresh" title="Refresh files" aria-label="Refresh files">${icon('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>')}</button>
             </div>
@@ -232,6 +233,7 @@ async function toggleFolder(btn) {
 
 function setupFileTree() {
   document.getElementById('btn-files-find').addEventListener('click', openQuickOpen);
+  document.getElementById('btn-files-search').addEventListener('click', openFileSearch);
   document.getElementById('btn-files-refresh').addEventListener('click', () => loadFileTree());
   document.getElementById('btn-files-up').addEventListener('click', e => {
     if (e.currentTarget.getAttribute('aria-disabled') === 'false') loadFileTree(true);

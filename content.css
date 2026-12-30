@@ -496,8 +496,8 @@ html, body { height: 100%; overflow: hidden; }
 }
 #md-files-bar button:hover { background: var(--bg-code); color: var(--text); }
 #md-files-bar button[aria-disabled="true"] { opacity: 0.4; background: none; cursor: default; }
-/* Go to file (quick-open.js) */
-:is(#md-quick-open, #md-image-folder) {
+/* Go to file (quick-open.js) and Search in files (search-files.js) */
+:is(#md-quick-open, #md-file-search, #md-image-folder) {
   position: fixed;
   inset: 0;
   z-index: 99999;
@@ -553,6 +553,14 @@ html, body { height: 100%; overflow: hidden; }
 .qo-tag { flex-shrink: 0; color: var(--text-muted); font-size: 12px; }
 .qo-status { margin: 0; padding: 8px 16px 10px; color: var(--text-muted); font-size: 12px; }
 .qo-status:empty { display: none; }
+#md-file-search .qo-box { max-width: 760px; }
+#md-file-search .qo-list { max-height: 60vh; }
+.qo-list.stale { opacity: 0.5; }
+.sf-file { display: flex; align-items: baseline; gap: 12px; padding: 8px 10px 4px; font-size: 13px; }
+.sf-name { flex: 0 1 auto; font-weight: 600; }
+.qo-list a > .sf-line { flex: 0 0 4ch; color: var(--text-muted); font-size: 12px; text-align: right; }
+.sf-text { flex: 1 1 0; }
+.sf-text b { background: var(--mark-bg); color: var(--mark-text); border-radius: 2px; font-weight: inherit; }
 
 /* Choosing the folder for pasted images (paste-images.js) */
 .if-box { max-width: 480px; padding: 20px; line-height: 1.5; }
@@ -1811,7 +1819,7 @@ html, body { height: 100%; overflow: hidden; }
   html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
   #md-root, #md-layout { display: block !important; height: auto !important; overflow: visible !important; }
   #md-bar, #search-container, #md-banner, #md-toc-wrap, #md-editor-pane, #md-toast,
-  #md-heading-connector, #export-menu, #md-quick-open, #md-image-folder, #md-image-lightbox, #md-diagram-lightbox,
+  #md-heading-connector, #export-menu, #md-quick-open, #md-file-search, #md-image-folder, #md-image-lightbox, #md-diagram-lightbox,
   .heading-anchor, .cb-copy, .img-download-btn, .fn-back { display: none !important; }
   /* The preview prints even when the editor was showing. */
   #md-layout[data-mode] #md-content {
