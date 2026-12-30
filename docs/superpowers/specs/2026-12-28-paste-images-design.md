@@ -1,7 +1,7 @@
 # Pasting Images: Design
 
 **Date:** 2026-12-28
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.3.0
 
 Pasting or dropping an image into the editor saves it in an `images` folder
@@ -37,7 +37,7 @@ cannot answer the permission prompt. The full run used a visible test Chrome wit
 its own profile, pressing the dialogs through Windows accessibility. The test
 folder must be outside `AppData`, which Chrome blocks.
 
-## Store text to change at release
+## Store text changed for 1.3.0
 
 - *Listing:* mention pasting images.
 - *Privacy, host permission or single purpose:* images the user pastes are saved

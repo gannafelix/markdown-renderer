@@ -152,7 +152,7 @@ function attachImageDownloadButtons(container) {
 
       try {
         // Try to fetch the image
-        const blob = await fetchImage(src);
+        const blob = await fetchImage(src, true); // this very image was clicked
 
         // Create download link
         const url = URL.createObjectURL(blob);

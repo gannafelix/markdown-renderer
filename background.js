@@ -39,15 +39,20 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 // Reads one local image for the exports. Content scripts can show file:// images
-// but not read them. Only for our own Markdown pages, and only image files.
+// but not read them. Only for our own Markdown pages, and only image files. A
+// document from someone else could point at any picture on this computer, so one
+// outside the document's folder needs `outside`: the page asked the user.
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/i;
 const IMAGE_MAX = 25 * 1024 * 1024;
 
-async function readImage(url, sender) {
-  if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0 ||
-      !globalThis.MdFolders.folderOf(sender.url)) return { error: 'not-allowed' };
+async function readImage({ url, outside }, sender) {
+  const { folderOf, isInside } = globalThis.MdFolders;
+  const docFolder = folderOf(sender.url);
+  if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0 || !docFolder) return { error: 'not-allowed' };
   const u = new URL(url);
   if (u.protocol !== 'file:' || !IMAGE_FILE.test(u.pathname)) return { error: 'not-allowed' };
+  if (u.host !== new URL(docFolder).host) return { error: 'not-allowed' }; // another computer
+  if (outside !== true && !isInside(new URL('.', u).href, docFolder)) return { error: 'outside' };
   const blob = await (await fetch(u.href.split(/[?#]/)[0], { cache: 'no-store' })).blob();
   if (!blob.type.startsWith('image/') || blob.size > IMAGE_MAX) return { error: 'unsupported' };
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -58,7 +63,7 @@ async function readImage(url, sender) {
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || msg.type !== 'mv-read-image') return;
-  readImage(msg.url, sender).then(reply, () => reply({ error: 'unreadable' }));
+  readImage(msg, sender).then(reply, () => reply({ error: 'unreadable' }));
   return true; // async reply
 });
 

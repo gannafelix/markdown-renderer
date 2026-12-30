@@ -14,6 +14,7 @@ READING
 • Syntax highlighting for 20 languages, including JavaScript, TypeScript, Python, Go, Rust, Java, C# and SQL.
 • Collapsible table of contents that follows you as you scroll, so you always know where you are in a long document. Collapse it to a slim icon strip when you want the full width.
 • Files tab — see the Markdown files and folders around the one you opened, and switch between them with a click. Expand subfolders, or go up a level to browse a whole project.
+• Quick open — press Ctrl+Shift+O, type part of a file name, and press Enter. Recent files come first, and accents don't matter.
 • Full-text search with Ctrl+F — every match highlighted, a running match count, and Enter / Shift+Enter to jump between them.
 • Dark, light, or automatic theme that follows your system setting. Your choice is remembered.
 • Adjustable text size, from 13px to 22px.
@@ -35,6 +36,7 @@ The same tab you read in is also a Markdown editor. Three modes, one click apart
 • Formatting toolbar for headings, bold, italic, strikethrough, links, images, inline code, code blocks, bulleted and numbered lists, task lists, blockquotes, tables and horizontal rules.
 • Keyboard shortcuts: Ctrl+B bold, Ctrl+I italic, Ctrl+K link, Ctrl+E inline code, Ctrl+S save.
 • Smart editing — Tab and Shift+Tab indent whole selections, and pressing Enter continues the list you are already in.
+• Paste or drop an image — it is saved in an "images" folder beside your document and linked for you. You choose the folder; Chrome asks for your permission.
 • Live word and character count in the toolbar.
 • Save straight back to the original file on disk. If your browser doesn't support that, it falls back to a normal download.
 
@@ -50,12 +52,17 @@ DIAGRAMS AND MATH
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-EXPORT TO WORD
+EXPORT AND SHARE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Turn any Markdown document into a real .docx file with one click, or Ctrl+Shift+E.
+The Export menu turns your document into:
 
-It is genuine Office Open XML, not an HTML file with a .doc extension — Word, LibreOffice and Google Docs all open it natively. Headings, tables, bulleted and numbered lists, code blocks, images, bold and italic all carry across, and Mermaid diagrams and KaTeX formulas are converted to images so they survive the trip.
+• A Word document (.docx) — also with Ctrl+Shift+E.
+• A web page — a single HTML file with images, diagrams and formulas inside, ready to send to anyone.
+• Formatted text — copy it, then paste it into an email or a document.
+• A printout or PDF.
+
+The Word file is genuine Office Open XML, not an HTML file with a .doc extension — Word, LibreOffice and Google Docs all open it natively. Headings, tables, bulleted and numbered lists, code blocks, images, bold and italic all carry across, and Mermaid diagrams and KaTeX formulas are converted to images so they survive the trip.
 
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -67,7 +74,7 @@ There is no account, no cloud, and no telemetry. Your documents are read and ren
 It asks for exactly two things:
 
 • Storage — to remember your settings, and to keep a draft of edits you haven't saved yet so a closed tab doesn't lose your work. Drafts stay on your computer and are deleted once you save or discard them.
-• Access to file:// URLs — so it can render Markdown files that live on your own disk, and show the names of the Markdown files and folders around them in the Files tab. Folders are read only while you use that tab, and the names never leave your computer.
+• Access to file:// URLs — so it can render Markdown files that live on your own disk, and show the names of the Markdown files and folders around them in the Files tab. Folders are read only when you use the Files tab or quick open, and the names never leave your computer.
 
 Manifest V3, no third-party services, no remote code.
 

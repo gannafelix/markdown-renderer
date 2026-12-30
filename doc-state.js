@@ -96,15 +96,27 @@ function readFileFromDisk() {
   });
 }
 
+// Local images of the document that are outside its folder.
+function outsideImages(container) {
+  const folder = new URL('.', location.href);
+  return [...new Set([...container.querySelectorAll('img')].map(img => img.src))].filter(src => {
+    if (!src.startsWith('file:')) return false;
+    return new URL(src).host !== folder.host || !fileKey(src).startsWith(fileKey(folder.href));
+  });
+}
+
+// Whether the user let the export that is running include those; see runExport.
+let _outsideImagesAllowed = false;
+
 // An image's data. The worker reads local ones; see mv-read-image there.
-async function fetchImage(src) {
+async function fetchImage(src, outside = _outsideImagesAllowed) {
   const url = new URL(src, location.href);
   if (url.protocol !== 'file:') {
     const res = await fetch(url.href);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.blob();
   }
-  const res = await chrome.runtime.sendMessage({ type: 'mv-read-image', url: url.href });
+  const res = await chrome.runtime.sendMessage({ type: 'mv-read-image', url: url.href, outside });
   if (!res || res.error) throw new Error(res ? res.error : 'No response');
   return new Blob([Uint8Array.from(atob(res.data), c => c.charCodeAt(0))], { type: res.type });
 }

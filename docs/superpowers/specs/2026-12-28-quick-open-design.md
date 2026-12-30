@@ -1,7 +1,7 @@
 # Quick Open: Design
 
 **Date:** 2026-12-28
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.3.0
 
 Ctrl+Shift+O, or the search button in the Files tab, opens a "Go to file"
@@ -30,9 +30,7 @@ The dialog says when folders were left out.
 The last 20, in `chrome.storage.session`: in memory only, gone when the browser
 closes. Files opened in incognito windows are not recorded.
 
-## Store text to change at release
-
-Left alone until then, because the 1.2.0 submission uses the current text.
+## Store text changed for 1.3.0
 
 - *Listing:* mention quick open; Files folders are no longer read only while that
   tab is used.

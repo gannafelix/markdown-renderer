@@ -213,7 +213,7 @@ function render(src) {
 
 
   document.getElementById('btn-theme').addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    const next = isDarkTheme() ? 'light' : 'dark';
     viewerSettings = { ...viewerSettings, theme: next }; // so onChanged sees no change
     applyTheme(next);
     saveSetting('theme', next);
@@ -377,7 +377,7 @@ async function prepareStaticOutput() {
   document.getElementById('md-content').classList.add('measuring');
   const root = document.documentElement;
   const prevTheme = root.dataset.theme;
-  const forceLight = prevTheme === 'dark' &&
+  const forceLight = isDarkTheme() &&
     !!document.querySelector('.mermaid-pending, .mermaid-wrap[data-diagram]');
   // Re-render the already-rendered diagrams in light FIRST (while pending ones are still
   // .mermaid-pending, so they aren't selected here) — then render the pending ones once
@@ -388,7 +388,7 @@ async function prepareStaticOutput() {
   if (viewerSettings.math) await Promise.all([...document.querySelectorAll('.math-pending')].map(_renderOneMath));
   return async () => {
     document.getElementById('md-content').classList.remove('measuring');
-    if (forceLight) { root.dataset.theme = prevTheme; await refreshMermaidTheme(); }
+    if (forceLight) { applyTheme(prevTheme || 'auto'); await refreshMermaidTheme(); }
   };
 }
 
@@ -418,6 +418,15 @@ async function doPrint() {
 
 const EXPORT_MD_EXT = /\.(md|markdown|mdown|mkd|mkdn|mdwn|mdtext)$/i;
 
+// Someone else's document could show a private picture from this computer, which
+// would then be inside the exported file. So say which ones, and ask.
+function confirmOutsideImages(images) {
+  if (!images.length) return false;
+  const shown = images.slice(0, 8).map(displayPath);
+  if (images.length > shown.length) shown.push(`…and ${images.length - shown.length} more`);
+  return window.confirm(`This document shows images from outside its folder:\n\n${shown.join('\n')}\n\nInclude them? Cancel leaves them out.`);
+}
+
 // Runs `work(container, baseName)`, which returns the message to show, with the
 // button showing progress and the preview up to date and ready to be read.
 async function runExport(work) {
@@ -430,9 +439,11 @@ async function runExport(work) {
   btn.innerHTML = '<svg class="spin" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><span class="btn-label">Exporting…</span>';
   let restore = async () => {};
   try {
-    restore = await prepareStaticOutput();
     // #md-content is itself the .md-body container (see render()).
-    showToast(await work(document.getElementById('md-content'), getFilename().replace(EXPORT_MD_EXT, '') || 'document'));
+    const container = document.getElementById('md-content');
+    _outsideImagesAllowed = confirmOutsideImages(outsideImages(container));
+    restore = await prepareStaticOutput();
+    showToast(await work(container, getFilename().replace(EXPORT_MD_EXT, '') || 'document'));
   } catch (err) {
     console.error('Export failed:', err);
     showToast('Export failed — see console');

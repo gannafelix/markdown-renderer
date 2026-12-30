@@ -40,9 +40,22 @@ let _resListenerAdded = false;
 let _diagramSeq       = 0;
 const _pending        = new Map(); // id → {resolve, reject}
 
-function _mermaidTheme() {
-  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default';
+const _systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+// Whether the page looks dark now: by choice, or by the system on Auto.
+function isDarkTheme() {
+  const { theme } = document.documentElement.dataset;
+  return theme ? theme === 'dark' : _systemDark.matches;
 }
+
+function _mermaidTheme() {
+  return isDarkTheme() ? 'dark' : 'default';
+}
+
+// The system switched between light and dark while the page is open on Auto.
+_systemDark.addEventListener('change', () => {
+  if (!document.documentElement.dataset.theme) refreshMermaidTheme();
+});
 
 function ensureMermaid() {
   if (_mermaidReady) return _mermaidReady;

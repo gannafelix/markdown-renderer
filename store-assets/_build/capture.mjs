@@ -91,7 +91,11 @@ try {
     fs.writeFileSync(path.join(RAW, name), Buffer.from(data, 'base64'));
     console.log('  ' + name);
   };
-  const theme = t => run(`chrome.storage.local.set({ theme: '${t}' })`);
+  const theme = async t => {
+    // The extension writes its default just after installing; don't get overwritten.
+    await waitFor(`chrome.storage.local.get('theme').then(d => !!d.theme)`);
+    await run(`chrome.storage.local.set({ theme: '${t}' })`);
+  };
   const scrollTo = text => run(`(() => {
     const c = document.getElementById('md-content');
     const h = [...c.querySelectorAll('h2')].find(x => x.textContent.startsWith('${text}'));

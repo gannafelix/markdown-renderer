@@ -1,7 +1,7 @@
 # Export Menu, HTML and Formatted Copy: Design
 
 **Date:** 2026-12-28
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.3.0
 
 The DOCX button is now an Export menu: Word, web page (HTML), copy formatted
@@ -31,11 +31,13 @@ text, print or save as PDF. Ctrl+Shift+E still exports to Word directly.
   from scrolling. The manifest now adds `content.css` to Markdown names only.
 - **Word exports left out local images**, because content scripts can't read
   `file://`. The worker reads them now (`mv-read-image`: image files only, asked
-  by a Markdown page). The image download button had the same problem.
+  by a Markdown page). Images outside the document's folder are listed and need
+  the user's OK, since a document from someone else could point at any picture on
+  the computer; images on other computers are never read. The image download button had the same problem.
 - Exports from Edit mode measured a hidden preview. It is now laid out off screen
   while exporting.
 
-## Store text to change at release
+## Store text changed for 1.3.0
 
 - *Listing:* the new exports; Word is now "from the Export menu, or Ctrl+Shift+E"
   rather than one click.

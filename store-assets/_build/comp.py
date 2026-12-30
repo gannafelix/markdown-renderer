@@ -191,7 +191,7 @@ SHOTS = [
         out="shot-5", img="raw/theme-dark.png", light=False, popup="raw/popup-dark.png",
         url="file:///C:/docs/payments-api.md",
         h1="Your theme, your size, your machine",
-        p="Auto, light or dark with adjustable text size — plus one-click export to Word (.docx). "
+        p="Auto, light or dark with adjustable text size — plus export to Word, HTML and PDF. "
           "No account, no cloud, no telemetry.",
     ),
 ]
