@@ -70,7 +70,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 // ── Files sidebar ────────────────────────────────────────────────────────────
-// Lists Markdown files and folders by name; only a search reads what is in them. Each
+// Lists Markdown files and folders by name; only a search and the link
+// checker read what is in them. Each
 // tab has a starting folder, kept here rather than in the page. A page can only
 // ask about folders inside it, and can only widen it one level at a time.
 
@@ -81,8 +82,11 @@ const LIST_TIMEOUT = 8000;
 // Quick open reads many folders, so it gives up on each one sooner.
 const FIND_FOLDER_TIME = 1500;
 const FIND_TIME = 6000;
+// The link checker, for one file and for one document.
+const CHECK_TIME = 2000;
+const CHECK_MAX = 1000;
 
-const FOLDER_MESSAGES = ['mv-list-folder', 'mv-folder-up', 'mv-find-files', 'mv-recent-files', 'mv-last-search'];
+const FOLDER_MESSAGES = ['mv-list-folder', 'mv-folder-up', 'mv-find-files', 'mv-recent-files', 'mv-last-search', 'mv-check-files'];
 
 async function listFolder(url, timeout = LIST_TIMEOUT) {
   const { parseListing, visibleEntries } = globalThis.MdFolders;
@@ -110,6 +114,45 @@ async function findAllFiles(sender) {
   return { root, ...await findFiles(root, list, { timeUp: () => Date.now() > end }) };
 }
 
+// For the link checker: whether each of `targets` ({ url, text }) is there, as
+// 'found', 'missing' or, when that can't be told, 'unknown'. With `text`, also what
+// is in it, but only for Markdown files under the starting folder.
+async function checkFiles(targets, pageUrl, root) {
+  const { folderOf, isInside } = globalThis.MdFolders;
+  const { host } = new URL(pageUrl);
+  const check = async ({ url, text }) => {
+    let u;
+    try { u = new URL(url); } catch { return { state: 'unknown' }; }
+    if (u.protocol !== 'file:' || u.host !== host) return { state: 'unknown' }; // never ask another computer
+    const folder = folderOf(u.href);
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), CHECK_TIME);
+    try {
+      const res = await fetch(u.href, { cache: 'no-store', signal: stop.signal });
+      if (text !== true || !folder || !isInside(folder, root)) {
+        stop.abort(); // it is there; don't read it
+        return { state: 'found' };
+      }
+      const blob = await res.blob();
+      return blob.size > SEARCH_FILE_MAX ? { state: 'found' } : { state: 'found', text: await blob.text() };
+    } catch {
+      return { state: stop.signal.aborted ? 'unknown' : 'missing' };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const list = Array.isArray(targets) ? targets.slice(0, CHECK_MAX) : [];
+  const results = new Array(list.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < list.length) {
+      const i = next++;
+      results[i] = await check(list[i]);
+    }
+  }));
+  return results;
+}
+
 async function handleFolderMessage(msg, sender) {
   const { isInside, parentOf, rootFor } = globalThis.MdFolders;
   if (sender.id !== chrome.runtime.id || !sender.tab || sender.frameId !== 0) return { error: 'not-allowed' };
@@ -124,6 +167,8 @@ async function handleFolderMessage(msg, sender) {
     if (sender.tab.incognito) return {};
     return { query: (await chrome.storage.session.get(LAST_SEARCH_KEY))[LAST_SEARCH_KEY] };
   }
+
+  if (msg.type === 'mv-check-files') return { files: await checkFiles(msg.targets, sender.url, root) };
 
   let folder = root;
   if (msg.type === 'mv-folder-up') {

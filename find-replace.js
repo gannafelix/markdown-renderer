@@ -127,9 +127,7 @@ function frReveal(returnFocus) {
   if (!ta || !m) return;
   ta.focus({ preventScroll: true });
   ta.setSelectionRange(m.start, m.end);
-  // Focusing after setting the selection scrolls the caret into view.
-  ta.blur();
-  ta.focus();
+  revealCaret(ta);
   if (returnFocus) returnFocus.focus({ preventScroll: true });
   frUpdateCount();
 }

@@ -654,15 +654,32 @@ html, body { height: 100%; overflow: hidden; }
 .pr-count { min-width: 56px; color: var(--text-muted); font-size: 13px; text-align: center; }
 
 /* Links tab, and note suggestions in the editor (note-links.js) */
-#md-links-status { flex: 1; margin: 0; color: var(--text-muted); font-size: 12px; }
-#md-links { flex: 1; overflow-y: auto; margin: 0; padding: 8px 12px 20px; list-style: none; }
-#md-links li { margin-bottom: 10px; }
-#md-links a { display: block; padding: 4px 8px; border-radius: 4px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
-#md-links a:hover { background: var(--bg-code); }
-#md-links a:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-#md-links .bl-file { font-size: 13px; font-weight: 600; }
-#md-links .bl-line { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
-#md-links .bl-line b { color: var(--link); font-weight: 500; }
+.links-lists { flex: 1; overflow-y: auto; padding-bottom: 20px; }
+.links-lists ul { margin: 0; padding: 8px 12px; list-style: none; }
+.links-lists ul:empty { display: none; }
+#md-broken-status, #md-links-status { flex: 1; margin: 0; color: var(--text-muted); font-size: 12px; }
+#md-links-status { margin: 8px 20px 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.links-lists li { margin-bottom: 10px; }
+.links-lists :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.links-lists :is(a, button):hover { background: var(--bg-code); }
+.links-lists :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+.links-lists .bl-file { font-size: 13px; font-weight: 600; }
+.links-lists .bl-line { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.links-lists button span { display: block; }
+.links-lists .bl-line b { color: var(--link); font-weight: 500; }
 #md-note-menu {
   position: fixed;
   z-index: 9999;

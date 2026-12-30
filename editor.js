@@ -234,6 +234,7 @@ function attachImageErrorHandlers(container) {
 function markImageBroken(img) {
   const span = document.createElement('span');
   span.className = 'img-broken';
+  span.dataset.src = img.getAttribute('src') || ''; // for the link checker
   span.textContent = '⚠ Image not found: ' + (img.alt || img.getAttribute('src') || 'unknown');
   img.replaceWith(span);
 }

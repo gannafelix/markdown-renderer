@@ -1,7 +1,7 @@
-/* global chrome, viewerSettings, saveSetting, loadBacklinks, openFileSearch, openQuickOpen */
+/* global chrome, viewerSettings, saveSetting, loadLinksTab, openFileSearch, openQuickOpen */
 // Sidebar tabs: Contents (the table of contents, built by editor.js), Files (the
-// folder around the open document), and Links (files that link to it; see
-// note-links.js).
+// folder around the open document), and Links (its broken links, and the
+// files that link to it; see link-check.js and note-links.js).
 'use strict';
 
 // The tab the reader chose. Contents is not offered for documents too short to
@@ -28,10 +28,14 @@ function buildSidebarHTML() {
           </div>
           <div id="md-panel-links" class="side-panel" role="tabpanel" aria-labelledby="md-tab-links" hidden>
             <div class="side-bar">
-              <p id="md-links-status" role="status"></p>
-              <button type="button" id="btn-links-refresh" title="Refresh links" aria-label="Refresh links">${icon('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>')}</button>
+              <p id="md-broken-status" role="status"></p>
+              <button type="button" id="btn-links-refresh" title="Check links again" aria-label="Check links again">${icon('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>')}</button>
             </div>
-            <ul id="md-links" aria-label="Files that link here"></ul>
+            <div class="links-lists">
+              <ul id="md-broken" aria-label="Broken links in this file"></ul>
+              <p id="md-links-status" role="status"></p>
+              <ul id="md-links" aria-label="Files that link here"></ul>
+            </div>
           </div>`;
 }
 
@@ -81,7 +85,7 @@ function updateSidebarTabs() {
     panel.hidden = !on;
     // Only on opening: this also runs on every preview update.
     if (key === 'files' && opening) loadFileTree();
-    if (key === 'links' && opening) loadBacklinks();
+    if (key === 'links' && opening) loadLinksTab();
   });
 }
 
@@ -107,10 +111,10 @@ function displayPath(url) {
   return /^\/[a-z]:/i.test(path) ? path.slice(1) : path;
 }
 
-function askForFolder(url, type = 'mv-list-folder') {
+function askForFolder(url, type = 'mv-list-folder', more = {}) {
   return new Promise(resolve => {
     try {
-      chrome.runtime.sendMessage({ type, url }, res => {
+      chrome.runtime.sendMessage({ ...more, type, url }, res => {
         resolve(chrome.runtime.lastError || !res ? { error: 'failed' } : res);
       });
     } catch {

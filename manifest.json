@@ -11,7 +11,7 @@
   "content_scripts": [
     {
       "matches": ["file:///*"],
-      "js": ["settings.js", "search-text.js", "note-names.js", "parser.js", "diagram-math.js", "lightbox.js", "editor.js", "find-replace.js", "table-edit.js", "doc-state.js", "sidebar.js", "quick-open.js", "search-files.js", "note-links.js", "paste-images.js", "docx-export.js", "export-html.js", "present.js", "content.js"],
+      "js": ["settings.js", "search-text.js", "note-names.js", "parser.js", "diagram-math.js", "lightbox.js", "editor.js", "find-replace.js", "table-edit.js", "doc-state.js", "sidebar.js", "quick-open.js", "search-files.js", "note-links.js", "link-check.js", "paste-images.js", "docx-export.js", "export-html.js", "present.js", "content.js"],
       "run_at": "document_end",
       "all_frames": false
     },

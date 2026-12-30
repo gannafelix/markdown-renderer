@@ -70,7 +70,7 @@ Most Markdown viewers either require a paid app, force you through a web service
 
 ### Note links
 
-`[[Other file]]` links to a Markdown file by name, anywhere in the folder or its subfolders. `[[Other file#Heading]]` goes to a heading, and `[[Other file|text]]` shows other text. Typing `[[` in the editor suggests files, and the sidebar's **Links** tab lists the files that link to the open one.
+`[[Other file]]` links to a Markdown file by name, anywhere in the folder or its subfolders. `[[Other file#Heading]]` goes to a heading, and `[[Other file|text]]` shows other text. Typing `[[` in the editor suggests files, and the sidebar's **Links** tab lists the files that link to the open one. It also lists the document's broken links: files, pictures and headings that aren't there. Links to websites are not checked.
 
 ### Presentation mode
 
@@ -127,6 +127,7 @@ markdown-viewer/
 ├── search-files.js     # Search in all files of the folder
 ├── search-text.js      # Text matching shared by the searches
 ├── note-links.js       # [[Note links]], suggestions, Links tab
+├── link-check.js       # Broken links in the document
 ├── note-names.js       # Which file a note link means
 ├── paste-images.js     # Saving pasted and dropped images
 ├── diagram-math.js     # Mermaid and KaTeX rendering

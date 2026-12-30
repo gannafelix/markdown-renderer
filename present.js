@@ -1,4 +1,4 @@
-/* global module, closeSearch, currentMode, drawPending, flushPreview, makeDialog, sourceHeadings, trapTab, USER_ID_PREFIX, userId */
+/* global module, closeSearch, currentMode, drawPending, findTarget, flushPreview, makeDialog, sourceHeadings, trapTab, USER_ID_PREFIX */
 // Presentation mode: shows the document as full-screen slides. The slides are
 // copies of the rendered blocks, so everything the preview can show works.
 'use strict';
@@ -148,7 +148,7 @@ async function startPresentation() {
     e.preventDefault();
     let id = href.slice(1);
     try { id = decodeURIComponent(id); } catch { /* as it is */ }
-    const target = document.getElementById(userId(id));
+    const target = findTarget(id);
     if (target) show(slides.findIndex(s => s.blocks.some(b => b.contains(target))));
   });
   window.addEventListener('resize', fit);

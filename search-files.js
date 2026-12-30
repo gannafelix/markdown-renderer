@@ -203,8 +203,7 @@ function goToMatch(line, query) {
     const start = match ? match.start : lineStarts[Math.min(line, lineStarts.length - 1)];
     editor.focus({ preventScroll: true });
     editor.setSelectionRange(start, match ? match.end : start);
-    editor.blur(); // focusing again scrolls the selection into view
-    editor.focus();
+    revealCaret(editor);
     return;
   }
 

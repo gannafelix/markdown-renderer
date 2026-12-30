@@ -328,7 +328,7 @@ function render(src) {
     if (id === null) return;
     e.preventDefault();
     if (!id) return;
-    const el = document.getElementById(userId(id));
+    const el = findTarget(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
@@ -591,7 +591,7 @@ function scrollToStartHash(startHash) {
   else if (at) goToLine(at[1] - 1);
   else if (startHash) {
     requestAnimationFrame(() => {
-      const el = document.getElementById(userId(startHash));
+      const el = findTarget(startHash);
       if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });
     });
   }

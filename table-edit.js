@@ -204,10 +204,14 @@ function writeTable(ta, old, table, selectCell) {
   updateTableBar();
 }
 
-// Focusing a field scrolls its caret into view when it is outside.
+// Scrolls the caret or the start of the selection into view. Focusing a field does
+// that, but only for a bare caret.
 function revealCaret(ta) {
+  const { selectionStart, selectionEnd, selectionDirection } = ta;
+  ta.setSelectionRange(selectionStart, selectionStart);
   ta.blur();
   ta.focus();
+  ta.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
 }
 
 // Tab in a table. Returns false when the caret isn't in one.

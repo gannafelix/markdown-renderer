@@ -1,4 +1,4 @@
-/* global chrome, MdNotes, MdSearch, askForFolder, displayPath, editorMirror, fileKey, folderMessage, frInsert, markedText, matchFiles, parseMarkdown, pickerCell, previewText, showToast, slugify, sourceHeadings, userId */
+/* global chrome, MdNotes, MdSearch, askForFolder, checkLinks, displayPath, editorMirror, fileKey, folderMessage, frInsert, markedText, matchFiles, parseMarkdown, pickerCell, previewText, showToast, slugify, sourceHeadings, userId */
 // Note links ([[Name]]) in the page: pointing them at their files, suggesting
 // names in the editor, and the Links tab with the files that link to this one.
 // note-names.js decides which file a link means.
@@ -232,13 +232,18 @@ function setupNoteLinks(ta) {
     const link = e.target.closest('.note-missing');
     if (link) showToast(link.title);
   });
-  document.getElementById('btn-links-refresh').addEventListener('click', loadBacklinks);
+  document.getElementById('btn-links-refresh').addEventListener('click', loadLinksTab);
 }
 
 // ── Links tab ────────────────────────────────────────────────────────────────
 // The worker reads the files to find the links; see "Search in files" there.
 
 let _linksPort = null;
+
+function loadLinksTab() {
+  checkLinks();
+  loadBacklinks();
+}
 
 function loadBacklinks() {
   const list = document.getElementById('md-links');
@@ -307,7 +312,10 @@ function goToLine(line) {
   const node = match && nodes.filter(n => n.start <= match.start).pop().node;
   const heading = sourceHeadings(lines).filter(h => h.line <= line).pop();
   const el = node ? node.parentElement.closest(TEXT_BLOCKS) : heading && document.getElementById(heading.id);
-  if (!el) return;
+  if (el) flashBlock(el);
+}
+
+function flashBlock(el) {
   for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
   el.scrollIntoView({ behavior: 'instant', block: 'center' });
   el.classList.add('line-flash');

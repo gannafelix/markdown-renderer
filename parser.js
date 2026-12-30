@@ -22,10 +22,19 @@ function esc(s) {
 // editor.js computes from the raw line) rather than "use-ic0".
 let _inlineCodeRaw = [];
 
+// The address of a heading, as GitHub makes it: letters of every language, digits,
+// "_" and "-", and a "-" for each space.
 function slugify(s) {
   return s.replace(/\x00IC(\d+)\x00/g, (_, i) => _inlineCodeRaw[+i] || '')
-    .replace(/\x00FR\d+\x00/g, '').replace(/<[^>]+>/g, '').toLowerCase()
-    .replace(/[^\w\s-]/g, '').trim().replace(/[\s]+/g, '-');
+    .replace(/\x00FR\d+\x00/g, '').replace(/<[^>]+>/g, '').trim().normalize('NFC').toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}_\s-]/gu, '').replace(/\s/g, '-');
+}
+
+// Whether two heading addresses are the same but for how they were made. Before
+// 1.5.0 only English letters were kept, and several spaces made one "-".
+function sameSlug(a, b) {
+  const old = s => s.toLowerCase().replace(/[^\w-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  return old(a) !== '' && old(a) === old(b);
 }
 
 // ── Syntax Highlighting ──────────────────────────────────────────────────────
@@ -975,6 +984,15 @@ function userId(id) {
   return !id || id.startsWith(USER_ID_PREFIX) ? id : USER_ID_PREFIX + id;
 }
 
+// What a link to #id leads to in `root`: that element, or else a heading that had
+// this address before.
+function findTarget(id, root = document) {
+  const wanted = id.normalize('NFC');
+  return root.getElementById(userId(wanted)) ||
+    [...root.querySelectorAll('h1, h2, h3, h4, h5, h6')].find(h =>
+      h.id.startsWith(USER_ID_PREFIX) && sameSlug(h.id.slice(USER_ID_PREFIX.length), wanted.replace(USER_ID_PREFIX, ''))) || null;
+}
+
 function prefixIds(name, value) {
   if (name === 'id' || name === 'name') return userId(value.trim());
   if (name === 'href' && /^\s*#/.test(value)) return '#' + userId(value.trim().slice(1));
@@ -1097,7 +1115,7 @@ function getDocTitle(src, fallback) {
 // no-op, leaving the functions above as plain isolated-world globals.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    esc, slugify, highlight, parseEmojis, parseMath,
+    esc, slugify, sameSlug, highlight, parseEmojis, parseMath,
     parseInline, parseList, parseTable, splitTableCells, parseBlocks,
     parseMarkdown, getDocTitle, sanitizeHtml, isSafeUrl, userId,
     extractFrontMatter, extractFootnotes, toggleTaskInSource, codeBlockHtml, wordStats,

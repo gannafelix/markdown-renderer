@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  esc, slugify, highlight, parseEmojis, parseMath,
+  esc, slugify, sameSlug, highlight, parseEmojis, parseMath,
   parseInline, parseList, parseTable, parseBlocks,
   parseMarkdown, getDocTitle,
 } = require('../parser.js');
@@ -22,6 +22,21 @@ test('esc stringifies non-string input', () => {
 
 test('slugify lowercases and hyphenates', () => {
   assert.equal(slugify('Hello World'), 'hello-world');
+});
+
+test('slugify keeps letters of every language, like GitHub', () => {
+  assert.equal(slugify('Cài đặt & chạy'), 'cài-đặt--chạy');
+  assert.equal(slugify('Cài đặt'.normalize('NFD')), 'cài-đặt');
+  assert.equal(slugify('中文 标题'), '中文-标题');
+  assert.equal(slugify('C++ / C#'), 'c--c');
+  assert.equal(slugify('Đã xong! 🚀'), 'đã-xong-');
+});
+
+test('sameSlug recognizes addresses made before 1.5.0', () => {
+  assert.ok(sameSlug('cài-đặt--chạy', 'ci-t-chy'));
+  assert.ok(sameSlug('c--c', 'c-c'));
+  assert.ok(!sameSlug('one', 'two'));
+  assert.ok(!sameSlug('中文', '标题'));
 });
 
 test('slugify strips HTML tags and punctuation', () => {
