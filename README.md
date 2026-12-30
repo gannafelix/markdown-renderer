@@ -72,6 +72,10 @@ Most Markdown viewers either require a paid app, force you through a web service
 
 `[[Other file]]` links to a Markdown file by name, anywhere in the folder or its subfolders. `[[Other file#Heading]]` goes to a heading, and `[[Other file|text]]` shows other text. Typing `[[` in the editor suggests files, and the sidebar's **Links** tab lists the files that link to the open one. It also lists the document's broken links: files, pictures and headings that aren't there. Links to websites are not checked.
 
+### Creating, renaming and removing files
+
+Use **+** in the Files tab, or right-click a file or folder there. Clicking a `[[note link]]` without a file offers to create it. Renaming can update the links in other files. Removed files are moved to a hidden `.trash` folder. Chrome asks for permission to change the folder, once per opened page.
+
 ### Presentation mode
 
 The screen button in the toolbar shows the document as full-screen slides. A line with `---` (and a blank line above it) starts a new slide; without any, each `#` and `##` heading does. Move with the arrow keys, Space or a presenter remote, and press Esc to end.
@@ -129,6 +133,8 @@ markdown-viewer/
 ├── search-text.js      # Text matching shared by the searches
 ├── note-links.js       # [[Note links]], suggestions, Links tab
 ├── link-check.js       # Broken links in the document
+├── manage-files.js     # Create, rename, remove files
+├── file-names.js       # Names for files, links to renamed ones
 ├── note-names.js       # Which file a note link means
 ├── paste-images.js     # Saving pasted and dropped images
 ├── diagram-math.js     # Mermaid and KaTeX rendering

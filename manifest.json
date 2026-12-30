@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Markdown Viewer",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "minimum_chrome_version": "103",
   "description": "Renders Markdown files beautifully in your browser with syntax highlighting, TOC, and dark mode.",
 
@@ -11,7 +11,7 @@
   "content_scripts": [
     {
       "matches": ["file:///*"],
-      "js": ["settings.js", "search-text.js", "note-names.js", "parser.js", "diagram-math.js", "lightbox.js", "editor.js", "find-replace.js", "edit-text.js", "table-edit.js", "doc-state.js", "sidebar.js", "quick-open.js", "search-files.js", "note-links.js", "link-check.js", "paste-images.js", "docx-export.js", "export-html.js", "present.js", "content.js"],
+      "js": ["settings.js", "search-text.js", "note-names.js", "file-names.js", "parser.js", "diagram-math.js", "lightbox.js", "editor.js", "find-replace.js", "edit-text.js", "table-edit.js", "doc-state.js", "sidebar.js", "quick-open.js", "search-files.js", "note-links.js", "link-check.js", "manage-files.js", "paste-images.js", "docx-export.js", "export-html.js", "present.js", "content.js"],
       "run_at": "document_end",
       "all_frames": false
     },

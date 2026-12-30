@@ -493,18 +493,21 @@ async function saveFile() {
 }
 
 // Saves to the open file without a dialog, when the user has picked it before, or
-// its folder for pasted images. Returns false when a dialog is needed.
+// a folder it is in. Returns false when a dialog is needed.
 async function saveInPlace() {
   let handle = _saveHandle;
   try {
-    if (!handle && _docFolder) handle = await _docFolder.getFileHandle(getFilename());
+    if (!handle) {
+      const folder = await docFolder();
+      if (folder) handle = await folder.getFileHandle(getFilename());
+    }
     if (!handle) return false;
     await rereadDisk();
     if (!isDirty()) { showToast('No changes to save'); return true; }
     if (_diskConflict && !window.confirm('This file was changed by another program since you opened it. Replace those changes with yours?')) return true;
     if (await writeTo(handle, currentText())) { showToast('File saved'); return true; }
   } catch { /* access withdrawn, or the file is gone */ }
-  _saveHandle = null;
+  _saveHandle = _docFolder = _allowed = null;
   showToast("Couldn't save to this file. Choose where to save it.");
   return false;
 }

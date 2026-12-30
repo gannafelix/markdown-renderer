@@ -18,6 +18,7 @@ function buildSidebarHTML() {
           <div id="md-panel-files" class="side-panel" role="tabpanel" aria-labelledby="md-tab-files" hidden>
             <div id="md-files-bar" class="side-bar">
               <span id="md-files-root"></span>
+              <button type="button" id="btn-files-new" title="New file" aria-label="New file" hidden>${icon('<path d="M12 5v14"/><path d="M5 12h14"/>')}</button>
               <button type="button" id="btn-files-find" title="Go to file — Ctrl+Shift+O" aria-label="Go to file">${icon('<path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9z"/><path d="M13 3v7h7"/>')}</button>
               <button type="button" id="btn-files-search" title="Search in files — Ctrl+Shift+F" aria-label="Search in files">${icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</button>
               <button type="button" id="btn-files-up" aria-disabled="true" title="Up one folder" aria-label="Up one folder">${icon('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>')}</button>
@@ -136,6 +137,17 @@ function sideNote(text) {
   return p;
 }
 
+// Opens the menu of a row; see manage-files.js. The keyboard has the menu key.
+function rowMenuButton(name) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'row-menu';
+  btn.tabIndex = -1;
+  btn.textContent = '⋯';
+  btn.setAttribute('aria-label', `Actions for ${name}`);
+  return btn;
+}
+
 // Contents of one folder, with its expanded subfolders already filled in.
 async function buildFolder(res) {
   if (res.error) return sideNote(folderMessage(res.error));
@@ -148,6 +160,8 @@ async function buildFolder(res) {
     const name = document.createElement('span');
     name.textContent = entry.name;
     item.title = entry.name; // long names are cut off
+    item.classList.add('tree-item');
+    if (canManageFiles()) li.append(rowMenuButton(entry.name)); // before the item: what follows a folder is its list
     item.append(name);
     li.append(item);
     if (entry.dir) {
@@ -209,7 +223,7 @@ async function loadFileTree(up = false) {
   tree.replaceChildren(list);
   if (!res.error) showTreeRoot(res);
   // Folders opened or closed while this was loading.
-  tree.querySelectorAll('button').forEach(btn => {
+  tree.querySelectorAll('button.tree-item').forEach(btn => {
     const open = btn.getAttribute('aria-expanded') === 'true';
     if (open !== _openFolders.has(fileKey(btn.dataset.url))) toggleFolder(btn);
   });
@@ -247,16 +261,16 @@ function setupFileTree() {
   });
   const tree = document.getElementById('md-files');
   tree.addEventListener('click', e => {
-    const btn = e.target.closest('button');
+    const btn = e.target.closest('button.tree-item');
     if (btn) { toggleFolder(btn); return; }
     // Already open: following the link would only reload the page.
     if (e.target.closest('a[aria-current]') && !hasModifier(e)) e.preventDefault();
   });
   // Arrow keys as in a file manager. Tab and Enter work as on any page.
   tree.addEventListener('keydown', e => {
-    const item = e.target.closest('a, button');
+    const item = e.target.closest('.tree-item');
     if (!item || hasModifier(e)) return;
-    const items = [...tree.querySelectorAll('a, button')];
+    const items = [...tree.querySelectorAll('.tree-item')];
     const i = items.indexOf(item);
     const expanded = item.getAttribute('aria-expanded'); // null for a file
     let to;
@@ -267,11 +281,11 @@ function setupFileTree() {
       case 'End':       to = items[items.length - 1]; break;
       case 'ArrowRight':
         if (expanded === 'false') toggleFolder(item);
-        else if (expanded) to = item.parentElement.querySelector(':scope > ul :is(a, button)');
+        else if (expanded) to = item.parentElement.querySelector(':scope > ul .tree-item');
         break;
       case 'ArrowLeft':
         if (expanded === 'true') toggleFolder(item);
-        else to = item.closest('ul').parentElement.querySelector(':scope > button');
+        else to = item.closest('ul').parentElement.querySelector(':scope > .tree-item');
         break;
       default: return;
     }

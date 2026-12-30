@@ -45,7 +45,7 @@ const pointLink = notes => link => {
   link.classList.toggle('note-missing', !found);
   if (!found) {
     link.removeAttribute('href');
-    link.title = `No Markdown file named "${link.dataset.note}" in ${folderName(displayPath(notes.root))} or its subfolders`;
+    link.title = `No Markdown file named "${link.dataset.note}" in ${folderName(displayPath(notes.root))} or its subfolders${canManageFiles() ? '. Click to create it.' : ''}`;
     return false;
   }
   link.removeAttribute('title');
@@ -240,7 +240,8 @@ function setupNoteLinks(ta) {
   ta.addEventListener('scroll', () => placeNoteMenu(ta));
   document.getElementById('md-content').addEventListener('click', e => {
     const link = e.target.closest('.note-missing');
-    if (link) showToast(link.title);
+    if (link && canManageFiles()) newNote(link.dataset.note);
+    else if (link) showToast(link.title);
   });
   document.getElementById('btn-links-refresh').addEventListener('click', loadLinksTab);
 }

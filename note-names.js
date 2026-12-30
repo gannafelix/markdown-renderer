@@ -114,14 +114,20 @@
   }
 
   // Where `source`, the file at `from`, links to the file `target`: note links,
-  // Markdown links and link definitions, as { start, end } in order.
+  // Markdown links and link definitions, as { start, end } in order. `note` or `href`
+  // is where the part that names the file is.
+  const span = (at, text) => ({ start: at + text.length - text.trimStart().length, end: at + text.trimEnd().length });
+
   function findLinksTo(source, from, target, index) {
     const key = fileKey(target);
     const text = withoutCode(source);
     const found = [];
     for (const m of text.matchAll(/\[\[([^[\]\n]+)\]\](?!\()/g)) {
       const r = resolveNote(m[1].split('|')[0].replace(/\\$/, ''), index, from);
-      if (r && fileKey(r.file.url) === key) found.push({ start: m.index, end: m.index + m[0].length });
+      if (!r || fileKey(r.file.url) !== key) continue;
+      const written = m[1].split('|')[0].replace(/\\$/, '');
+      const name = findByPath(written.trim(), index, from) ? written : written.split('#')[0];
+      found.push({ start: m.index, end: m.index + m[0].length, note: span(m.index + 2, name) });
     }
     // No part can run past a "[", where the next link may begin, so a line full of
     // unfinished links is still read only once.
@@ -132,7 +138,8 @@
       try {
         const url = new URL(href, from);
         if (url.protocol === 'file:' && url.host === new URL(target).host && fileKey(url.href) === key) {
-          found.push({ start: m.index, end: m.index + m[0].length });
+          const at = m.index + m[0].indexOf(href, m[0].indexOf(m[1] || m[2] ? '](' : ']:') + 2);
+          found.push({ start: m.index, end: m.index + m[0].length, href: span(at, href.split(/[?#]/)[0]) });
         }
       } catch { /* not a URL */ }
     }
