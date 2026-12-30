@@ -172,8 +172,17 @@ async function updateNoteMenu(ta) {
   _noteMenu = { el, from: typed.from, items, active: 0 };
   ta.setAttribute('aria-controls', el.id);
   selectNote(ta, 0);
+  placeNoteMenu(ta);
+}
 
-  const { left, top, height } = caretPoint(ta, typed.from);
+// Next to the name being typed. Typing can scroll the editor, so this is done
+// again then; the menu closes when the name is scrolled out of view.
+function placeNoteMenu(ta) {
+  if (!_noteMenu) return;
+  const { el, from } = _noteMenu;
+  const { left, top, height } = caretPoint(ta, from);
+  const box = ta.getBoundingClientRect();
+  if (top + height < box.top || top > box.bottom) { closeNoteMenu(); return; }
   const room = document.documentElement;
   el.style.left = Math.max(8, Math.min(left, room.clientWidth - el.offsetWidth - 8)) + 'px';
   const below = top + height + 4;
@@ -227,7 +236,8 @@ function caretPoint(ta, pos) {
 
 function setupNoteLinks(ta) {
   ta.addEventListener('input', () => updateNoteMenu(ta));
-  for (const type of ['blur', 'click', 'scroll']) ta.addEventListener(type, closeNoteMenu);
+  for (const type of ['blur', 'click']) ta.addEventListener(type, closeNoteMenu);
+  ta.addEventListener('scroll', () => placeNoteMenu(ta));
   document.getElementById('md-content').addEventListener('click', e => {
     const link = e.target.closest('.note-missing');
     if (link) showToast(link.title);

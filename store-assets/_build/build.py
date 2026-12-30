@@ -9,7 +9,7 @@ JOBS = [
     ("shot-2.html",  "screenshot-2-editor.png",   1280, 800),
     ("shot-3.html",  "screenshot-3-diagrams.png", 1280, 800),
     ("shot-4.html",  "screenshot-4-files.png",    1280, 800),
-    ("shot-5.html",  "screenshot-5-themes.png",   1280, 800),
+    ("shot-5.html",  "screenshot-5-present.png",   1280, 800),
     ("marquee.html", "promo-marquee-1400x560.png", 1400, 560),
     ("tile.html",    "promo-small-440x280.png",    440, 280),
 ]

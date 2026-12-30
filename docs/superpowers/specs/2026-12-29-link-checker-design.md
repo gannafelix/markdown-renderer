@@ -1,7 +1,7 @@
 # Link Checker: Design
 
 **Date:** 2026-12-29
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.5.0
 
 The sidebar's Links tab first lists the open document's broken links, then the

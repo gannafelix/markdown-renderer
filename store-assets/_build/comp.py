@@ -188,11 +188,11 @@ SHOTS = [
           "or switch files in the sidebar.",
     ),
     dict(
-        out="shot-5", img="raw/theme-dark.png", light=False, popup="raw/popup-dark.png",
-        url="file:///C:/docs/payments-api.md",
-        h1="Your theme, your size, your machine",
-        p="Auto, light or dark with adjustable text size — plus export to Word, HTML and PDF. "
-          "No account, no cloud, no telemetry.",
+        out="shot-5", img="raw/present-dark.png", light=False,
+        url="file:///C:/docs/architecture.md",
+        h1="Present any document as slides",
+        p="One click turns headings or --- lines into full-screen slides, diagrams and formulas "
+          "included. Works with the arrow keys and presenter remotes.",
     ),
 ]
 

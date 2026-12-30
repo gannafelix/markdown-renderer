@@ -120,6 +120,9 @@ try {
   await open('architecture.md');
   await waitFor(`document.querySelectorAll('.mermaid-wrap svg').length === 2 && !!document.querySelector('.math-block .katex')`);
   await save('diagram-dark.png');
+  await run(`startPresentation()`);
+  await waitFor(`!!document.querySelector('.pr-slide svg')`);
+  await save('present-dark.png');
 
   await resize(680, 540);
   await open('payments-api.md');

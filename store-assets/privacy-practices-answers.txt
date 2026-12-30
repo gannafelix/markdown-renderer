@@ -1,5 +1,5 @@
 CHROME WEB STORE — "Phương thức bảo vệ quyền riêng tư" (Privacy practices) tab
-Answers to paste. Verified against the source of version 1.4.0 on
+Answers to paste. Verified against the source of version 1.5.0 on
 2026-12-29.
 
 
@@ -16,11 +16,11 @@ unformatted text. This extension reads that text from the page and replaces it
 with a rendered version of the same document. Every feature serves that single
 purpose. Most work on the document open in the tab: syntax highlighting, table
 of contents, in-document search, Mermaid diagrams, LaTeX math, light/dark
-theming, the built-in editor (including saving images pasted into the document),
+theming, showing it as slides, the built-in editor (including saving images pasted into the document),
 and exporting it to .docx, HTML, formatted text or print. The others help the
 user get from that document to the Markdown files around it: the Files tab, quick
 open, search in files, links between files by name, and the Links tab, which
-shows the files that link to the open one.
+shows the files that link to the open one and the open one's broken links.
 
 The extension does not act on any page that is not a Markdown file.
 
@@ -76,7 +76,7 @@ file:///* access is the only way the content script can read the raw Markdown
 text of the page the user has already opened and replace it with the rendered
 document.
 
-The permission is used for four things:
+The permission is used for five things:
 
 1. To read and re-render a .md file that the user has deliberately opened in a
    tab, including re-reading that same file when it changes on disk (live
@@ -100,7 +100,14 @@ The permission is used for four things:
    tab is showing, to list the files that link to the open document. The text is
    held in memory only for that search and is never stored.
 
-4. To read the images shown in the open document, when the user exports it,
+4. To find broken links in the open document, while the Links tab is showing. The
+   extension looks whether the local files and images the document links to exist,
+   wherever they are on the computer. It reads what is in them only for Markdown
+   files in that same starting folder, to look for the heading a link names.
+   Websites are never contacted for this, nor is any computer other than the one
+   the document is on.
+
+5. To read the images shown in the open document, when the user exports it,
    copies it as formatted text, or downloads one of its images. They become part
    of the file or copy the user asked for. If an exported document shows images
    from outside its own folder, the user sees which ones and is asked first.

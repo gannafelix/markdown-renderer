@@ -18,6 +18,8 @@ READING
 • Search in files — press Ctrl+Shift+F to find a word or phrase in every Markdown file in the folder and its subfolders, then jump straight to the match.
 • Search in the document with Ctrl+F — every match highlighted, a running match count, and Enter / Shift+Enter to jump between them. Accents don't matter here either.
 • Note links — [[Other file]] links to a file by name, wherever it is in the folder. The Links tab shows which files link to the one you are reading.
+• Broken links — the Links tab also lists links in your document that lead to missing files, pictures or headings.
+• Presentation mode — show a document as full-screen slides. Start a new slide with ---, or let the headings do it. Works with the arrow keys and presenter remotes.
 • Dark, light, or automatic theme that follows your system setting. Your choice is remembered.
 • Adjustable text size, from 13px to 22px.
 • Copy button on every code block.
@@ -78,7 +80,7 @@ There is no account, no cloud, and no telemetry. Your documents are read, search
 It asks for exactly two things:
 
 • Storage — to remember your settings, and to keep a draft of edits you haven't saved yet so a closed tab doesn't lose your work. Drafts stay on your computer and are deleted once you save or discard them.
-• Access to file:// URLs — so it can render Markdown files that live on your own disk, list the Markdown files around them, and search in those files. Folders are read only when you use the Files tab, the Links tab, quick open, search or note links. What is in other files is read only when you search or use the Links tab. Nothing that is read leaves your computer.
+• Access to file:// URLs — so it can render Markdown files that live on your own disk, list the Markdown files around them, and search in those files. Folders are read only when you use the Files tab, the Links tab, quick open, search or note links. What is in other files is read only when you search or use the Links tab. Links to websites are never checked. Nothing that is read leaves your computer.
 
 Manifest V3, no third-party services, no remote code.
 

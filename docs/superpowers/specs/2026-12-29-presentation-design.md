@@ -1,7 +1,7 @@
 # Presentation Mode: Design
 
 **Date:** 2026-12-29
-**Status:** Built, not released.
+**Status:** Done.
 **Target:** 1.5.0
 
 The toolbar's screen button, or Ctrl+Alt+P, shows the document as full-screen
